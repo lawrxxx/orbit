@@ -45,10 +45,10 @@ async function main() {
   console.log("USDC before:", Object.fromEntries(names.map((n, i) => [n, before[i]])));
 
   const circleId = await step(
-    "create_circle (ada locks 1 USDC collateral)",
+    "create_circle (ada is first of 3, locks 2 USDC)",
     send(await orbit(ada).create_circle({
       creator: ada.publicKey(), name: "E2E family ajo", term: "ajo",
-      amount: AMOUNT, max_members: 3, deposit_rounds: 1, round_secs: ROUND_SECS,
+      amount: AMOUNT, max_members: 3, round_secs: ROUND_SECS,
     })),
   );
   console.log(`   circle id = ${circleId}`);
@@ -68,14 +68,15 @@ async function main() {
   await sleep(Math.max(wait, 0));
 
   const adaBefore = await usdcBalance(ada.publicKey());
-  await step("payout round 0 — triggered by lupe after deadline; raj's collateral covers", send(await orbit(lupe).payout({ circle_id: circleId })));
+  await step("payout round 0 — triggered by lupe after deadline; raj's miss becomes an IOU to ada", send(await orbit(lupe).payout({ circle_id: circleId })));
   const adaAfter = await usdcBalance(ada.publicKey());
   const rajMember = (await orbit(ada).get_member({ circle_id: circleId, member: raj.publicKey() })).result;
   const repAfter = (await orbit(ada).get_reputation({ who: raj.publicKey() })).result;
-  console.log(`   ada received ${(adaAfter - adaBefore).toFixed(7)} USDC (expected 3)`);
-  console.log(`   raj collateral now ${rajMember.collateral} (expected 0), strikes ${rajMember.strikes}`);
+  console.log(`   ada received ${(adaAfter - adaBefore).toFixed(7)} USDC now (expected 2; raj owes 1 more)`);
+  console.log(`   raj debt ${rajMember.debt} (expected ${AMOUNT}), strikes ${rajMember.strikes}`);
   console.log(`   raj reputation strikes ${repBefore.strikes} -> ${repAfter.strikes}`);
-  if (Math.abs(adaAfter - adaBefore - 3) > 1e-7) throw new Error("payout amount mismatch");
+  if (Math.abs(adaAfter - adaBefore - 2) > 1e-7) throw new Error("payout amount mismatch");
+  if (rajMember.debt !== AMOUNT) throw new Error("IOU not recorded");
   if (repAfter.strikes !== repBefore.strikes + 1) throw new Error("strike not recorded");
 
   // rounds 1 & 2: everyone pays, immediate payout
@@ -87,13 +88,15 @@ async function main() {
 
   const c = (await orbit(ada).get_circle({ circle_id: circleId })).result;
   console.log(`   status after last payout: ${c.status} (2 = Completed)`);
-  await step("close_circle — refund unused collateral (ada, lupe)", send(await orbit(raj).close_circle({ circle_id: circleId, caller: raj.publicKey() })));
+  await step("close_circle — return unused deposits", send(await orbit(raj).close_circle({ circle_id: circleId, caller: raj.publicKey() })));
   const after = await Promise.all(members.map((m) => usdcBalance(m.publicKey())));
   console.log("USDC after:", Object.fromEntries(names.map((n, i) => [n, after[i]])));
   console.log("net:", Object.fromEntries(names.map((n, i) => [n, (after[i] - before[i]).toFixed(7)])));
   const final = (await orbit(ada).get_circle({ circle_id: circleId })).result;
   console.log(`   final status ${final.status} (4 = Closed), held ${final.held}`);
   if (final.held !== 0n) throw new Error("funds left in circle");
+  // raj's IOU was repaid to ada from raj's own payout, so everyone ends even.
+  for (let i = 0; i < 3; i++) if (Math.abs(after[i] - before[i]) > 1e-7) throw new Error(`${names[i]} not even`);
 
   const out = path.join(import.meta.dirname, "e2e-results.json");
   const prev = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, "utf8")) : [];

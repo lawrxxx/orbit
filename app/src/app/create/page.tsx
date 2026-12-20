@@ -20,7 +20,7 @@ const RHYTHMS = [
   { label: "5 min (demo)", secs: 300 },
 ];
 const H = "t-title";
-const STEPS = ["Name", "Amount", "Deposit", "Review"];
+const STEPS = ["Name", "Amount", "Review"];
 
 export default function CreatePage() {
   const { session, invoke } = useWallet();
@@ -31,19 +31,13 @@ export default function CreatePage() {
   const [amount, setAmount] = useState("10");
   const [members, setMembers] = useState(4);
   const [secs, setSecs] = useState(604800);
-  const [cover, setCover] = useState<"full" | "half" | "one">("full");
   const [busy, setBusy] = useState(false);
   const amt = Number(amount) || 0;
   const cur = session?.currency ?? "USD";
   const L = (n: number) => formatLocal(n, cur);
-  const full = members - 1;
-  const half = Math.max(1, Math.ceil(full / 2));
-  const rounds = cover === "full" ? full : cover === "half" ? half : 1;
-  const deposit = amt * rounds;
-  // Worst case for one member who pays every round. Below full protection, a
-  // defaulter can run out of deposit in the last round, so the last member
-  // loses everything they paid. Proven in contracts/orbit/src/audit.rs.
-  const maxLoss = (r: number) => (r >= full ? 0 : amt * full);
+  // Deposits are priced by payout position: the creator is first in line and
+  // locks one payment per later round. The last person locks nothing.
+  const deposit = amt * (members - 1);
 
   async function submit() {
     if (!session) return;
@@ -51,7 +45,7 @@ export default function CreatePage() {
     try {
       const before = await getCircleCount();
       const { hash } = await invoke("create_circle", {
-        creator: session.address, name: "Orbit", term: "orbit", amount: toUnits(amt), max_members: members, deposit_rounds: rounds, round_secs: BigInt(secs),
+        creator: session.address, name: "Orbit", term: "orbit", amount: toUnits(amt), max_members: members, round_secs: BigInt(secs),
       });
       // Find the confirmed orbit on-chain (ids are sequential).
       const after = await getCircleCount();
@@ -117,30 +111,6 @@ export default function CreatePage() {
 
         {step === 2 && (
           <div>
-            <h1 className={H}>How big is the deposit?</h1>
-            <p className="mt-3 text-muted">Everyone locks the same deposit when they join. If someone misses a payment, their deposit pays it. A bigger deposit protects the group better but takes more to join.</p>
-            <div className="mt-8">
-              <Options label="Deposit size" value={cover} onChange={setCover} options={[
-                { value: "full", label: `Full, ${full} payments` },
-                ...(half !== full && half !== 1 ? [{ value: "half" as const, label: `Half, ${half} payments` }] : []),
-                ...(full !== 1 ? [{ value: "one" as const, label: "1 payment" }] : []),
-              ]} />
-            </div>
-            <div className="mt-8">
-              <Line k="Each person locks" v={L(deposit)} strong />
-              <Line k="Most a member who always pays can lose" v={maxLoss(rounds) === 0 ? "Nothing" : L(maxLoss(rounds))} />
-            </div>
-            <p className="mt-4 text-sm text-muted">
-              {maxLoss(rounds) === 0
-                ? "With full protection, if someone stops paying after their payout, their deposit covers every payment they still owe."
-                : `If someone gets paid early and then stops paying, their deposit runs out and payouts pause. Someone still waiting for their payout could lose up to ${L(maxLoss(rounds))}, everything they paid in. Only full protection prevents this.`}
-            </p>
-            <Button wide className="mt-10" onClick={() => setStep(3)}>Review</Button>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div>
             <h1 className={H}>Check the details</h1>
             <p className="mt-4 text-[17px] leading-relaxed">
               {members} people each pay <b className="num">{L(amt)}</b> {durationLabel(secs)}. Each round, one person gets the full <b className="num">{L(amt * members)}</b>. People are paid in the order they join, so you go first.
@@ -153,7 +123,7 @@ export default function CreatePage() {
             </div>
             <div className="mt-8">
               <Note tone="clay" title="About the deposit">
-                {`Everyone, you included, locks ${L(deposit)} when they join. That covers ${rounds} missed ${rounds === 1 ? "payment" : "payments"}. If someone misses a payment, their deposit pays it and the miss goes on their record. Unused deposits are returned when the orbit closes.`}
+                {`Deposits depend on your place in line. You're paid first, so you lock one payment for each round after yours: ${L(deposit)}. The next person locks ${L(amt * (members - 2))}, and the last person locks nothing. If someone stops paying after their payout, their deposit covers it. If someone misses before their payout, it comes out of their payout later. A member who always pays can't lose money. If fewer people join, deposits shrink when you start and the difference is returned.`}
               </Note>
             </div>
             <Button wide className="mt-10" pending={busy && "Waiting for the network…"} onClick={submit}>Create and lock {L(deposit)}</Button>

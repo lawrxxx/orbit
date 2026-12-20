@@ -114,6 +114,7 @@ export type HistoryItem = {
   address?: string;
   amount?: number;
   round?: number;
+  to?: string;
 };
 
 /** On-chain history from contract events (RPC keeps ~7 days on testnet). */
@@ -138,7 +139,8 @@ export async function getHistory(filter?: { address?: string; circleId?: number 
       const raw = (data?.amount ?? data?.collateral ?? data?.refund) as bigint | undefined;
       const amount = raw != null ? fromUnits(raw) : undefined;
       const round = data?.round != null ? Number(data.round) : undefined;
-      items.push({ hash: ev.txHash, ledger: ev.ledger, at: ev.ledgerClosedAt, kind, circleId, address, amount, round });
+      const to = typeof data?.to === "string" ? data.to : undefined;
+      items.push({ hash: ev.txHash, ledger: ev.ledger, at: ev.ledgerClosedAt, kind, circleId, address, amount, round, to });
     }
     cursor = res.cursor;
     const reached = cursor ? Number(BigInt(cursor.split("-")[0]) >> BigInt(32)) : res.latestLedger;

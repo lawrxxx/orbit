@@ -9,8 +9,8 @@ export type CircleView = {
   name: string;
   term: string;
   amount: number;
-  deposit: number; // per member, locked when they join
-  depositRounds: number;
+  deposit: number; // mine if a member, else what the next person to join locks
+  depositFor: (position: number) => number; // (seats - 1 - position) payments
   pot: number;
   members: string[];
   maxMembers: number;
@@ -21,7 +21,7 @@ export type CircleView = {
   recipient: string | null;
   paid: string[];
   covered: string[];
-  uncovered: string[];
+  deferred: string[]; // missed before their payout; owed to this round's recipient
   collected: number;
   remaining: number;
   isMember: boolean;
@@ -42,13 +42,17 @@ export function toView(c: Circle, r: Round | null, me?: string, now = Date.now()
   const paid = (r?.contributed as string[]) ?? [];
   const deadlinePassed = !!deadline && now > deadline.getTime();
   const myPosition = me ? members.indexOf(me) : -1;
+  // Deposits are priced by payout position. While forming they're sized for
+  // max_members; start trims them to the real size.
+  const seats = c.status === Status.Forming ? c.max_members : n;
+  const depositAt = (p: number) => amount * Math.max(0, seats - 1 - p);
   return {
     id: c.id,
     name: localOrbitName(c.id) ?? (c.name && c.name !== "Orbit" ? c.name : `ORBIT-${c.id}`),
     term: c.term,
     amount,
-    deposit: amount * c.deposit_rounds,
-    depositRounds: c.deposit_rounds,
+    deposit: depositAt(myPosition >= 0 ? myPosition : n),
+    depositFor: depositAt,
     pot: amount * (n || c.max_members),
     members,
     maxMembers: c.max_members,
@@ -59,7 +63,7 @@ export function toView(c: Circle, r: Round | null, me?: string, now = Date.now()
     recipient: active ? members[c.current_round] : null,
     paid,
     covered: (r?.covered as string[]) ?? [],
-    uncovered: (r?.uncovered as string[]) ?? [],
+    deferred: (r?.deferred as string[]) ?? [],
     collected: r ? fromUnits(r.pot) : 0,
     remaining: active ? amount * n - (r ? fromUnits(r.pot) : 0) : 0,
     isMember: myPosition >= 0,
@@ -98,9 +102,9 @@ export function seatsFor(v: CircleView, me?: string, received?: (a: string) => b
     const got = received?.(a) ?? (i < v.round || v.status === Status.Completed || v.status === Status.Closed);
     let state: RingSeat["state"] = "waiting";
     if (v.status === Status.Forming) state = "paid";
-    else if (v.status === Status.Active || v.status === Status.Defaulted) {
+    else if (v.status === Status.Active) {
       if (i === v.round) state = "receiving";
-      else if (v.uncovered.includes(a)) state = "missed";
+      else if (v.deferred.includes(a)) state = "missed";
       else if (v.covered.includes(a)) state = "covered";
       else if (v.paid.includes(a)) state = "paid";
       else if (got) state = "received";
@@ -117,8 +121,6 @@ export function lead(v: CircleView, local: (n: number) => string, me?: string, n
   switch (v.status) {
     case Status.Forming:
       return { title: "Waiting for members.", detail: `${v.members.length} of ${v.maxMembers} have joined. You need at least 3 to start.` };
-    case Status.Defaulted:
-      return { title: "Payouts are paused.", detail: "Someone missed a payment and had no deposit left to cover it. Any member can close the orbit and get their money back." };
     case Status.Completed:
       return { title: "Everyone has been paid out.", detail: "Close the orbit to get your deposit back." };
     case Status.Closed:

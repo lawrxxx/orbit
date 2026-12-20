@@ -4,12 +4,12 @@ Date: 2026-12-20. Scope: `contracts/orbit` (Soroban), `app` (Next.js, passkey wa
 
 **This is not a professional audit and not a guarantee of security.** It is an adversarial self-review: I tried to break the contract and app, fixed what I could, and wrote tests for each fix. Passing tests show that the listed scenarios behave as described. They do not show that no other bugs exist. Before mainnet, Orbit needs an independent audit by a firm that specialises in Soroban, and legal advice in each country where it operates.
 
-Contract reviewed and deployed: [`CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO`](https://stellar.expert/explorer/testnet/contract/CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO). The previous contract (`CCJGM7YE…`) has the vulnerabilities marked "fixed" below and is no longer used by the app.
+Contract reviewed and deployed: [`CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU`](https://stellar.expert/explorer/testnet/contract/CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU). The previous contract (`CCJGM7YE…`) has the vulnerabilities marked "fixed" below and is no longer used by the app.
 
 ## How to reproduce
 
 ```bash
-npm run contract:test   # 36 tests: 16 unit + 20 adversarial (contracts/orbit/src/audit.rs)
+npm run contract:test   # 33 tests: 14 unit + 19 adversarial (contracts/orbit/src/audit.rs)
 npm run e2e             # real testnet flow with G-accounts
 npm run ui-e2e          # real testnet flow with passkey wallets in Chromium
 ```
@@ -20,14 +20,14 @@ All three passed on 2026-12-20 against the contract above. Every adversarial tes
 
 | ID | Severity | Finding | Status | Test |
 |---|---|---|---|---|
-| F-01 | **Critical** | Early recipient takes the payout and stops paying; a 1-payment deposit left later members to absorb the loss | **Fixed by design choice**: creator picks deposit size, full protection is default and removes the loss | `f01_*` (4 tests) |
+| F-01 | **Critical** | Early recipient takes the payout and stops paying; a 1-payment deposit left later members to absorb the loss | **Fixed by redesign**: deposits priced by payout position plus IOUs; nobody who pays can lose | `f01_early_recipient_who_stops_paying_takes_nothing`, `randomized_accounting_invariants` |
 | F-02 | **High** | A payout or refund to a frozen or unusable account reverted, locking every member's money in the orbit forever | **Fixed** | `f02_frozen_recipient_cannot_lock_the_orbit`, `f02_frozen_member_cannot_block_refunds` |
 | F-03 | **High** | Late payout call shrank the next round's payment window to seconds, forcing defaults | **Fixed** | `f03_late_payout_still_gives_a_full_round` |
 | F-04 | **Medium** | Members of an orbit that never starts had no way to get their deposit back; only the creator could cancel | **Fixed** | `f04_member_can_leave_before_start` |
 | F-05 | **Low** | 1-stroop orbits accepted: near-free reputation farming | **Fixed** (1 USDC minimum) | `f05_parameter_bounds` |
-| F-06 | **Medium** | Recipient who missed their own round spent a deposit payment on themselves, so "full protection" could still pause | **Fixed** (found by the randomized test) | `repeated_misses_consume_one_payment_each`, `randomized_accounting_invariants` |
+| F-06 | **Medium** | Recipient who missed their own round spent a deposit payment on themselves, so "full protection" could still pause | **Fixed** (found by the randomized test) | `recipient_missing_own_round_gets_one_less`, `randomized_accounting_invariants` |
 | F-07 | **Medium** | Orbit name was stored on-chain in plain text | **Fixed in app** | `ui-e2e` checks the name arrives through the invite link |
-| F-08 | Medium | A paused (`Defaulted`) orbit stops for everyone; there is no way to skip the defaulter and continue | Open, by design | `defaulted_orbit_refunds_current_round_once` |
+| F-08 | Medium | A paused (`Defaulted`) orbit stops for everyone; there is no way to skip the defaulter and continue | **Fixed by redesign**: there is no paused state any more | `nobody_pays_still_completes_with_no_loss`, `randomized_accounting_invariants` |
 | F-09 | Medium | Persistent storage TTL is 14 days; a round can last up to 90 days | Open, operational | none (see below) |
 | F-10 | Medium | Lost passkey means a lost wallet | **Mitigated**: backup passkey recovery built; guardian recovery not built | `npm run recovery-e2e` (testnet) |
 | F-11 | Low | Test-key mode keeps a testnet secret key in `localStorage` | Open, testnet only | none |
@@ -37,17 +37,22 @@ Confirmed means I reproduced it with a test against the old contract code before
 
 ## Confirmed vulnerabilities
 
-### F-01 Early recipient default (Critical, fixed by design choice)
+### F-01 Early recipient default (Critical, fixed by redesign)
 
-- **Component:** contract collateral model (`join_inner`, `payout`).
-- **Scenario:** In a 10-person orbit with a deposit of one payment (the old fixed rule), the member in position 1 receives 10 payments in round 1, then stops paying. Their deposit covers round 2. In round 3 there is no deposit left, so payouts pause.
-- **Reproduction (old contract):** the thief ended **+8 payments**; each of the 8 members still waiting ended **−2 payments**. Maximum theft was (n − 2) payments.
-- **Shortfall maths for the new contract**, with n members, payment A and a deposit of d payments (1 ≤ d ≤ n − 1):
-  - One defaulter at position p is paid nA, has paid A + dA, and can keep (n − 1 − d)·A.
-  - With d < n − 1, a defaulter placed at p = n − 2 − d runs out of deposit in the **last** round. The last member then loses **everything they paid, (n − 1)·A**. This is proven by `f01_partial_deposit_worst_case_for_last_member`. A smaller deposit reduces the total stolen but does not cap the worst loss for a single member.
-  - With d = n − 1 ("full protection"), the defaulter's deposit covers every payment they could still owe. Nobody who pays every round can lose money. `f01_full_deposit_makes_early_default_harmless` checks every member ends exactly even, and `randomized_accounting_invariants` checks it over 120 random orbits with random misses and freezes.
-- **Fix:** `create_circle` takes `deposit_rounds`. The app offers full (default), half and 1 payment, and states the worst-case loss for each in money before anyone creates or joins.
-- **Trade-off (agreed with the product owner before implementation):** full protection asks each member to lock (n − 1) payments up front. That is a real barrier for the people rotating savings groups usually serve. The alternative designs (payout held back as collateral, or a guarantor pool) change how an orbit feels and were left for later.
+- **Component:** contract deposit model (`join_inner`, `start`, `payout`).
+- **Scenario:** In a 10-person orbit with a deposit of one payment (the original rule), the member in position 1 receives 10 payments in round 1, then stops paying. Their deposit covers round 2. In round 3 there is no deposit left, so payouts pause and members still waiting lose what they paid in.
+- **First fix (replaced):** the creator chose a deposit of 1 to n − 1 payments. Only the largest removed the loss; smaller ones left the last member able to lose (n − 1) payments.
+- **Current fix:** with n members and payment A:
+  - The member at position r locks (n − 1 − r)·A, exactly the number of rounds left after their payout. Sized at join from the seat count and trimmed at `start` to the real size.
+  - A miss **after** your payout is paid from your deposit. It always has enough, because it holds one payment per remaining round.
+  - A miss **before** your payout becomes an IOU (`debt`, `creditors`) to that round's recipient. It's paid from your own payout, which is always large enough: every earlier member paid or was covered, so the pot holds at least r·A, and you can't owe more than r payments.
+  - A recipient who misses their own round receives one payment less.
+  - Result: the orbit never pauses, a member who pays every round ends exactly even, and a member who misses ends at 0 or below. `randomized_accounting_invariants` checks this over 200 random orbits with random misses, frozen accounts and seat counts, plus `held == balance` and token conservation after every step.
+- **Trade-offs:**
+  - The first members lock more up front: for 10 members, the first locks 9 payments. Total locked across everyone is n(n−1)/2 payments, half of what "full protection for all" needed.
+  - Members still waiting get IOU'd money later, not on their own payout day. They don't lose it, but they wait.
+  - `leave` closes the seat (`max_members` drops by one) so every deposit stays correctly priced. Someone could join and leave repeatedly to shrink an orbit. Nobody loses money, but the creator may need to make a new orbit.
+  - A member whose payout account is frozen still has their payout held as `owed` and can `claim` it later (F-02).
 
 ### F-02 Frozen recipient locks the orbit (High, fixed)
 
@@ -101,10 +106,10 @@ Each row was tested against the deployed contract's code. "Blocked" means the ca
 | Payout twice for one round | Blocked | `no_double_payout`, `payout_rules` |
 | Payout to the wrong person | Not possible; recipient is fixed by join order | `payout_order_is_join_order`, `payout_rules` |
 | Payout after the orbit completed or closed | Blocked | `completed_orbit_cannot_pay_out_again` |
-| Close twice, or refund twice | Blocked | `cannot_close_active_or_twice`, `defaulted_orbit_refunds_current_round_once` |
+| Close twice, or refund twice | Blocked | `cannot_close_active_or_twice` |
 | Non-creator starts or cancels | Blocked (`NotCreator`) | `start_and_cancel_are_creator_only` |
-| Deposit counted twice | Not possible; each miss subtracts once and `held == balance` holds after every step | `collateral_refund_excludes_consumed`, `randomized_accounting_invariants` |
-| Several members miss the same round | Each deposit used once; payout full | `several_members_miss_in_same_round` |
+| Deposit counted twice | Not possible; each miss subtracts once and `held == balance` holds after every step | `miss_after_payout_consumes_deposit_and_records_strike`, `randomized_accounting_invariants` |
+| Several members miss the same round | Paid-out members' deposits used once; waiting members get IOUs | `several_members_miss_in_same_round` |
 | Overflow on amount × members or deposit | Blocked (`Overflow`, checked maths) | `f05_parameter_bounds` |
 | Frozen recipient or member | Orbit continues; money held as `owed` | `f02_*` |
 | Deadline manipulation by delaying payout | Next round always gets a full window | `f03_late_payout_still_gives_a_full_round` |
@@ -113,9 +118,9 @@ Each row was tested against the deployed contract's code. "Blocked" means the ca
 
 ## Other risks (theoretical or operational)
 
-### F-08 A pause stops everyone (Medium, open)
+### F-08 A pause stops everyone (Medium, fixed by redesign)
 
-When a missed payment can't be covered, the orbit moves to `Defaulted`. Anyone can then close it: this round's payers get their payments back, unused deposits are returned, and used deposits stay spent. Members who were still waiting don't get a payout. With full protection, the randomized test found no case where a member who pays every round loses money. A "skip the defaulter and continue" mode would need a contract change and careful design.
+The old contract moved to `Defaulted` when a miss couldn't be covered, which stopped the orbit for everyone. With position-priced deposits and IOUs (F-01) every miss is covered or deferred, so that state can't be reached. The `Defaulted` status value is kept only so old numbering stays stable.
 
 ### F-09 Storage expiry (Medium, open)
 
@@ -178,7 +183,7 @@ The "test key" sign-in creates an ordinary Stellar key and keeps its secret in `
 
 ### Upgrade risk
 
-The contract has **no admin and no upgrade function**. That removes the risk of an operator changing the rules or taking funds, but also means bugs can't be patched in place. Fixes ship as a new contract; existing orbits stay on the old one until they close. The old testnet contract still holds the F-01 to F-05 bugs.
+The contract has **no admin and no upgrade function**. That removes the risk of an operator changing the rules or taking funds, but also means bugs can't be patched in place. Fixes ship as a new contract; existing orbits stay on the old one until they close. Older testnet contracts still hold the F-01 to F-05 and F-08 behaviour.
 
 ## Privacy: what is public
 
@@ -205,7 +210,7 @@ These are open questions, not legal conclusions. They need advice from a lawyer 
 - **Custody:** the contract holds members' USDC between payments. Does running the app that drives this contract count as custody or safekeeping of customer funds?
 - **Money transmission and payments licensing:** the app moves value between people, sometimes across borders. Whether non-custodial software is in scope differs by jurisdiction.
 - **KYC and AML:** there is no identity check. Rotating groups could be used to move money between people who never meet. What screening would be required, and by whom?
-- **Consumer protection:** members can lose money (with less than full protection, or through depeg). Disclosures, cooling-off periods and complaint handling may be required.
+- **Consumer protection:** members can lose value through a USDC depeg, frozen accounts, or waiting on IOUs. Disclosures, cooling-off periods and complaint handling may be required.
 - **Savings and credit rules:** a rotating group is effectively interest-free lending from late members to early ones. Some countries regulate this as credit or as a savings scheme. Many recognise traditional groups (tontines, susus, chit funds); India's Chit Funds Act is one example of a specific law.
 - **Stablecoin rules:** the status of USDC differs by country, including restrictions on using it for payments.
 - **Data protection:** public on-chain records can't be deleted. This conflicts with deletion rights in laws like GDPR if an address is linked to a person.

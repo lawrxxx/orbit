@@ -57,7 +57,6 @@ fn active(t: &T, n: usize) -> u32 {
         &s(&t.env, "ajo"),
         &AMT,
         &(n as u32),
-        &1,
         &ROUND,
     );
     for u in &t.users[1..n] {
@@ -85,7 +84,7 @@ fn assert_held(t: &T, id: u32) {
 fn happy_path_full_cycle() {
     let t = setup(4);
     let id = active(&t, 4);
-    assert_eq!(contract_bal(&t), AMT * 4); // collateral
+    assert_eq!(contract_bal(&t), AMT * 6); // deposits 3+2+1+0
     for round in 0..4u32 {
         for u in &t.users {
             t.orbit.contribute(&id, u, &round);
@@ -127,73 +126,39 @@ fn payout_order_is_join_order() {
 }
 
 #[test]
-fn default_consumes_collateral_and_records_strike() {
+fn miss_after_payout_consumes_deposit_and_records_strike() {
     let t = setup(4);
     let id = active(&t, 4);
-    let raj = t.users[3].clone();
-    for u in &t.users[..3] {
+    for u in &t.users {
         t.orbit.contribute(&id, u, &0);
+    }
+    t.orbit.payout(&id);
+    let ada = t.users[0].clone();
+    for u in &t.users[1..] {
+        t.orbit.contribute(&id, u, &1);
     }
     // before deadline: not funded
     assert_eq!(
         t.orbit.try_payout(&id).err().unwrap().unwrap(),
         Error::NotFunded.into()
     );
-    advance(&t, ROUND + 1);
+    advance(&t, 2 * ROUND + 1);
     // late contribution rejected
     assert_eq!(
-        t.orbit.try_contribute(&id, &raj, &0).err().unwrap().unwrap(),
+        t.orbit.try_contribute(&id, &ada, &1).err().unwrap().unwrap(),
         Error::DeadlinePassed.into()
     );
-    let before = t.token.balance(&t.users[0]);
+    let before = t.token.balance(&t.users[1]);
     assert_eq!(t.orbit.payout(&id), Status::Active);
-    assert_eq!(t.token.balance(&t.users[0]) - before, AMT * 4);
-    let m = t.orbit.get_member(&id, &raj);
-    assert_eq!(m.collateral, 0);
+    assert_eq!(t.token.balance(&t.users[1]) - before, AMT * 4);
+    let m = t.orbit.get_member(&id, &ada);
+    assert_eq!(m.collateral, 2 * AMT);
     assert_eq!(m.strikes, 1);
-    assert_eq!(t.orbit.get_reputation(&raj).strikes, 1);
-    let r = t.orbit.get_round(&id, &0);
+    assert_eq!(t.orbit.get_reputation(&ada).strikes, 1);
+    let r = t.orbit.get_round(&id, &1);
     assert_eq!(r.covered.len(), 1);
     assert!(r.paid_out);
     assert_held(&t, id);
-}
-
-#[test]
-fn insufficient_collateral_blocks_payout_then_dissolves() {
-    let t = setup(3);
-    let id = active(&t, 3);
-    let bad = t.users[2].clone();
-    // round 0: bad misses, collateral covers
-    t.orbit.contribute(&id, &t.users[0], &0);
-    t.orbit.contribute(&id, &t.users[1], &0);
-    advance(&t, ROUND + 1);
-    t.orbit.payout(&id);
-    // round 1: bad misses again, no collateral
-    t.orbit.contribute(&id, &t.users[0], &1);
-    t.orbit.contribute(&id, &t.users[1], &1);
-    advance(&t, ROUND + 1);
-    let u1_before = t.token.balance(&t.users[1]);
-    assert_eq!(t.orbit.payout(&id), Status::Defaulted);
-    assert_eq!(t.token.balance(&t.users[1]), u1_before); // nothing paid
-    assert_eq!(t.orbit.get_reputation(&bad).strikes, 2);
-    assert_eq!(t.orbit.get_round(&id, &1).uncovered.len(), 1);
-    // payout now blocked
-    assert_eq!(
-        t.orbit.try_payout(&id).err().unwrap().unwrap(),
-        Error::NotActive.into()
-    );
-    assert_held(&t, id);
-    // dissolve: round-1 contributions + unused collateral returned
-    assert_eq!(t.orbit.close_circle(&id, &t.users[0]), Status::Closed);
-    assert_eq!(contract_bal(&t), 0);
-    // consumed collateral is not refunded to the defaulter
-    assert_eq!(t.orbit.get_member(&id, &bad).collateral, 0);
-    // users[0] got round-0 pot (3*AMT) and paid 1 round + collateral back
-    assert_eq!(t.token.balance(&t.users[0]), START_BAL - AMT + 3 * AMT);
-    assert_eq!(t.token.balance(&t.users[1]), START_BAL - AMT);
-    assert_eq!(t.token.balance(&bad), START_BAL - AMT);
-    // no circles_completed for a dissolved circle
-    assert_eq!(t.orbit.get_reputation(&t.users[0]).circles_completed, 0);
 }
 
 #[test]
@@ -258,7 +223,6 @@ fn membership_rules() {
         &s(&t.env, "tanda"),
         &AMT,
         &3,
-        &1,
         &ROUND,
     );
     assert_eq!(
@@ -295,27 +259,27 @@ fn invalid_params() {
     let e = &t.env;
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &0, &3, &1, &ROUND)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &0, &3, &ROUND)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &2, &1, &ROUND)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &2, &ROUND)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &11, &1, &ROUND)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &11, &ROUND)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &3, &1, &10)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &3, &10)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, ""), &s(e, "ajo"), &AMT, &3, &1, &ROUND)
+        .try_create_circle(u, &s(e, ""), &s(e, "ajo"), &AMT, &3, &ROUND)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &i128::MAX, &3, &1, &ROUND)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &i128::MAX, &3, &ROUND)
         .is_err());
 }
 
@@ -328,7 +292,6 @@ fn cancel_forming_refunds_collateral() {
         &s(&t.env, "hui"),
         &AMT,
         &5,
-        &1,
         &ROUND,
     );
     t.orbit.join(&id, &t.users[1]);
@@ -370,33 +333,6 @@ fn cannot_close_active_or_twice() {
 }
 
 #[test]
-fn collateral_refund_excludes_consumed() {
-    let t = setup(3);
-    let id = active(&t, 3);
-    // round 0: users[2] misses
-    t.orbit.contribute(&id, &t.users[0], &0);
-    t.orbit.contribute(&id, &t.users[1], &0);
-    advance(&t, ROUND + 1);
-    t.orbit.payout(&id);
-    for r in 1..3u32 {
-        for u in &t.users {
-            t.orbit.contribute(&id, u, &r);
-        }
-        t.orbit.payout(&id);
-        assert_held(&t, id);
-    }
-    t.orbit.close_circle(&id, &t.users[0]);
-    assert_eq!(contract_bal(&t), 0);
-    // users[2] paid 2 rounds + lost collateral, got pot of 3 → net +0
-    assert_eq!(t.token.balance(&t.users[2]), START_BAL);
-    // users[0]: paid 3, got 3 → net 0 ; but round0 pot included u2's collateral
-    assert_eq!(t.token.balance(&t.users[0]), START_BAL);
-    assert_eq!(t.orbit.get_member(&id, &t.users[2]).refunded, true);
-    let rep = t.orbit.get_reputation(&t.users[2]);
-    assert_eq!((rep.strikes, rep.rounds_on_time, rep.circles_completed), (1, 2, 1));
-}
-
-#[test]
 fn circles_are_isolated_and_reputation_shared() {
     let t = setup(4);
     let a = active(&t, 3);
@@ -406,7 +342,6 @@ fn circles_are_isolated_and_reputation_shared() {
         &s(&t.env, "chit fund"),
         &(AMT * 2),
         &3,
-        &1,
         &ROUND,
     );
     t.orbit.join(&b, &t.users[2]);

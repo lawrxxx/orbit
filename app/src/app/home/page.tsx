@@ -10,14 +10,14 @@ import { explainError, getRound, listCircles, usdcBalance, STATUS_LABEL, Status 
 import { durationLabel, lead, toView, relDay, type CircleView } from "@/lib/view";
 import { useNames } from "@/lib/names";
 
-const LIVE = [Status.Active, Status.Defaulted, Status.Completed, Status.Forming];
+const LIVE = [Status.Active, Status.Completed, Status.Forming];
 
 /** Most urgent first: your turn, payment due, active, then everything else. */
 function priority(v: CircleView, me: string) {
   if (v.status === Status.Active && v.isMember && !v.iPaid && !v.deadlinePassed) return 0;
   if (v.status === Status.Active && v.recipient === me) return 1;
   if (v.status === Status.Active && v.canPayout) return 2;
-  if (v.status === Status.Defaulted || v.status === Status.Completed) return 3;
+  if (v.status === Status.Completed) return 3;
   if (v.status === Status.Active) return 4;
   return 5;
 }
@@ -37,7 +37,7 @@ export default function HomePage() {
     const all = await listCircles();
     const mine = all.filter((c) => (c.members as string[]).includes(session.address));
     const views = await Promise.all(
-      mine.map(async (c) => toView(c, c.status === Status.Active || c.status === Status.Defaulted ? await getRound(c.id, c.current_round) : null, session.address)),
+      mine.map(async (c) => toView(c, c.status === Status.Active ? await getRound(c.id, c.current_round) : null, session.address)),
     );
     setCircles(views);
   }, [session]);
@@ -148,7 +148,7 @@ function Lead({ v, me, local, name }: { v: CircleView; me: string; local: (n: nu
       )}
 
       <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <LinkButton href={`/c/${v.id}`}>{due ? `Pay ${local(v.amount)}` : v.canPayout ? "Send the payout" : v.status === Status.Completed ? "Close and return deposits" : v.status === Status.Defaulted ? "Close the orbit" : "Open orbit"}</LinkButton>
+        <LinkButton href={`/c/${v.id}`}>{due ? `Pay ${local(v.amount)}` : v.canPayout ? "Send the payout" : v.status === Status.Completed ? "Close and return deposits" : "Open orbit"}</LinkButton>
         {due && v.deadline && <span className="text-sm text-muted">due {relDay(v.deadline)}</span>}
         {due && <Link href={`/c/${v.id}`} className="text-sm text-forest underline decoration-forest/30 underline-offset-4">View orbit</Link>}
       </div>

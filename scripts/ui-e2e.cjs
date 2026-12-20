@@ -1,9 +1,9 @@
 // Browser end-to-end test: 3 passkey users (Chromium virtual authenticators),
-// fee-sponsored smart wallets, a missed payment covered by collateral, payouts, refund.
+// fee-sponsored smart wallets, join and leave, a missed payment repaid from the
+// missing member's own payout, payouts, deposits returned.
 // Usage: start the app (npm run build && npm start -w app), then
 //   BASE=http://localhost:3000 SHOTS=/tmp node scripts/ui-e2e.cjs
 // Needs `npm i -D playwright && npx playwright install chromium` if not already available.
-// Full UI flow: 3 passkey users, default covered by collateral, payout, refund.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:3000';
 const SHOTS = process.env.SHOTS || require('os').tmpdir();
@@ -48,18 +48,17 @@ let PAGES=[];
   const ada = await user(browser, 'Ada', 'NGN');
   const lupe = await user(browser, 'Lupe', 'MXN');
   const raj = await user(browser, 'Raj', 'INR');
+  const kofi = await user(browser, 'Kofi', 'GBP');
   await ada.screenshot({ path: SHOTS + '/1-home.png', fullPage: true });
 
   await ada.goto(BASE + '/create');
   await ada.fill('#cname', 'Cousins across borders');
   await ada.click('button:has-text("Continue")');
   await ada.fill('#amt', '5');
-  await ada.locator('input[type=range]').fill('3');
+  await ada.locator('input[type=range]').fill('4');
   await ada.click('[role=radio]:has-text("2 min (demo)")');
   await ada.click('button:has-text("Continue")');
-  await ada.waitForSelector('text=How big is the deposit?');
-  await ada.screenshot({ path: SHOTS + '/2a-deposit.png', fullPage: true });
-  await ada.click('button:has-text("Review")');
+  await ada.waitForSelector('text=Check the details');
   await ada.screenshot({ path: SHOTS + '/2-create.png', fullPage: true });
   await ada.click('button:has-text("Create and lock")');
   await ada.waitForURL('**/c/**', { timeout: 150000 });
@@ -67,18 +66,25 @@ let PAGES=[];
   log('circle', url);
 
   const inviteUrl = url + '#n=' + encodeURIComponent('Cousins across borders');
+  // Kofi joins, then leaves before start: deposit returned, seat closed (4 -> 3).
+  await kofi.goto(inviteUrl);
+  await kofi.waitForSelector('text=Before you join', { timeout: 60000 });
+  await kofi.check('input[type=checkbox]');
+  await act(kofi, 'Join', "You're in");
+  await kofi.waitForSelector('button:has-text("Leave and get my deposit back")', { timeout: 60000 });
+  await act(kofi, 'Leave and get my deposit back', 'You left the orbit');
   for (const p of [lupe, raj]) {
     await p.goto(inviteUrl);
     await p.waitForSelector('text=Before you join', { timeout: 60000 });
     await p.waitForSelector('h1:has-text("Cousins across borders")', { timeout: 10000 });
     if (p === lupe) await p.screenshot({ path: SHOTS + '/3-join-rules.png' });
     await p.check('input[type=checkbox]');
-    await act(p, 'Join and lock', "You're in");
+    await act(p, 'Join', "You're in"); // raj is last in line: no deposit
   }
   await ada.goto(url);
   await ada.waitForSelector('button:has-text("Start orbit"):not([disabled])', { timeout: 60000 });
   await act(ada, 'Start orbit', 'Orbit started');
-  // Round 1: ada and lupe pay, raj misses
+  // Round 1: ada and lupe pay, raj misses before his payout (becomes an IOU to ada)
   await act(ada, 'Pay ', 'Paid.');
   await lupe.goto(url); await lupe.waitForSelector('button:has-text("Pay ")', { timeout: 60000 });
   await act(lupe, 'Pay ', 'Paid.');

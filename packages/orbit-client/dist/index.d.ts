@@ -7,7 +7,7 @@ export * as rpc from "@stellar/stellar-sdk/rpc";
 export declare const networks: {
     readonly testnet: {
         readonly networkPassphrase: "Test SDF Network ; September 2015";
-        readonly contractId: "CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO";
+        readonly contractId: "CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU";
     };
 };
 export declare const Errors: {
@@ -65,6 +65,9 @@ export declare const Errors: {
     18: {
         message: string;
     };
+    /**
+     * Unused since position-priced deposits. Kept so error codes don't shift.
+     */
     19: {
         message: string;
     };
@@ -78,10 +81,15 @@ export interface Round {
    */
     contributed: Array<string>;
     /**
-   * Members whose missed contribution was covered by their collateral.
+   * Members (already paid out) whose missed payment came from their deposit.
    */
     covered: Array<string>;
     deadline: u64;
+    /**
+   * Members (not yet paid out) whose missed payment became an IOU to this
+   * round's recipient.
+   */
+    deferred: Array<string>;
     index: u32;
     paid_out: boolean;
     /**
@@ -89,10 +97,6 @@ export interface Round {
    */
     pot: i128;
     recipient: string;
-    /**
-   * Members who missed and had no collateral left (blocks payout).
-   */
-    uncovered: Array<string>;
 }
 export interface Circle {
     /**
@@ -106,16 +110,14 @@ export interface Circle {
    */
     current_round: u32;
     /**
-   * Deposit each member locks on join, as a number of contributions
-   * (1..=max_members-1). Covers that many missed rounds. At max_members-1 an
-   * early recipient who stops paying is fully covered, so nobody is short.
-   */
-    deposit_rounds: u32;
-    /**
    * Tokens this contract holds on behalf of this circle (collateral + pot).
    */
     held: i128;
     id: u32;
+    /**
+   * Seats. Drops by one when a member leaves before start, so the deposit
+   * everyone locked still covers their final position.
+   */
     max_members: u32;
     members: Array<string>;
     name: string;
@@ -131,10 +133,21 @@ export interface Circle {
 export interface Member {
     address: string;
     /**
-   * Deposit still locked. Starts at amount * deposit_rounds; each missed
-   * round consumes exactly `amount`.
+   * Deposit still locked. `amount * (seats - 1 - position)` at join, trimmed
+   * at start to `amount * (members - 1 - position)`. Each payment missed
+   * after this member's payout consumes exactly `amount`.
    */
     collateral: i128;
+    creditors: Array<string>;
+    /**
+   * Payments this member missed before their payout. Repaid from their
+   * payout to `creditors` (one entry per missed round).
+   */
+    debt: i128;
+    /**
+   * IOUs other members owe this member, paid when each of them is paid out.
+   */
+    due_in: i128;
     /**
    * Money this member is entitled to but a push transfer failed (e.g. their
    * account was frozen). Withdraw with `claim`. Never blocks other members.
@@ -166,7 +179,8 @@ export interface Reputation {
 export interface Client {
     /**
      * Construct and simulate a join transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
-     * Join a forming circle, locking one contribution as collateral.
+     * Join a forming circle at the back of the line, locking
+     * `seats - 1 - position` payments.
      */
     join: ({ circle_id, member }: {
         circle_id: u32;
@@ -204,11 +218,14 @@ export interface Client {
     token: (options?: MethodOptions) => Promise<AssembledTransaction<string>>;
     /**
      * Construct and simulate a payout transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
-     * Anyone may call. If the round is fully funded, pay the recipient.
-     * If the deadline has passed, first cover every missed contribution from
-     * that member's collateral (recording a strike). If collateral can't
-     * cover everyone, the circle moves to `Defaulted` and nothing is paid.
-     * Returns the status after the call.
+     * Anyone may call. Pays this round's recipient once everyone has paid,
+     * or after the deadline. For each missed payment:
+     * - the member was already paid out: their deposit pays it;
+     * - the member wasn't paid out yet: it becomes an IOU to this round's
+     * recipient, repaid from that member's own payout later;
+     * - the recipient missed their own payment: they get one payment less.
+     * Before the recipient is paid, any IOUs they owe are repaid from their
+     * payout. Every miss is a strike. Returns the status after the call.
      */
     payout: ({ circle_id }: {
         circle_id: u32;
@@ -249,13 +266,11 @@ export interface Client {
     circle_count: (options?: MethodOptions) => Promise<AssembledTransaction<u32>>;
     /**
      * Construct and simulate a close_circle transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
-     * Settle a circle and return funds. Anyone may call once it is
-     * `Completed` or `Defaulted`; only the creator may cancel a `Forming`
-     * circle (`caller` must be the creator in that case).
-     * - Completed: unused collateral refunded, `circles_completed` +1 each.
-     * - Defaulted: current-round contributions returned to payers and unused
-     * collateral refunded. Consumed collateral is never refunded.
-     * - Forming: every member's collateral refunded (Cancelled).
+     * Settle a circle and return deposits. Anyone may call once it is
+     * `Completed`; only the creator may cancel a `Forming` circle (`caller`
+     * must be the creator in that case).
+     * - Completed: unused deposits refunded, `circles_completed` +1 each.
+     * - Forming: every deposit refunded (Cancelled).
      */
     close_circle: ({ circle_id, caller }: {
         circle_id: u32;
@@ -263,16 +278,15 @@ export interface Client {
     }, options?: MethodOptions) => Promise<AssembledTransaction<Status>>;
     /**
      * Construct and simulate a create_circle transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
-     * Create a circle. The creator joins at position 0 and locks one
-     * contribution as collateral.
+     * Create a circle. The creator joins at position 0 and locks
+     * `max_members - 1` payments.
      */
-    create_circle: ({ creator, name, term, amount, max_members, deposit_rounds, round_secs }: {
+    create_circle: ({ creator, name, term, amount, max_members, round_secs }: {
         creator: string;
         name: string;
         term: string;
         amount: i128;
         max_members: u32;
-        deposit_rounds: u32;
         round_secs: u64;
     }, options?: MethodOptions) => Promise<AssembledTransaction<u32>>;
     /**

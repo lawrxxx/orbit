@@ -140,5 +140,76 @@
         "hash": "190e28ed20e093603943a82644298d018d3c2331f1dadc9f45f2d21b79b3d6af"
       }
     ]
+  },
+  {
+    "at": "2026-12-20T22:55:22.287Z",
+    "contract": "CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU",
+    "circleId": 1,
+    "txs": [
+      {
+        "step": "create_circle (ada is first of 3, locks 2 USDC)",
+        "hash": "afafb3006be03c40edea614c4a9e331b8a9793883a6619557867e80b020d7dc6"
+      },
+      {
+        "step": "join (lupe)",
+        "hash": "2b69b04ef6b7140f079a1452ecfaa7989a477146dc401cd1fa6a86f0127fde7a"
+      },
+      {
+        "step": "join (raj)",
+        "hash": "356878803f55071b77cbbb423b8a48349d3d41615ed1cd5fe28c7bc87340c352"
+      },
+      {
+        "step": "start",
+        "hash": "c82a188478ed788195bfafab00162eb5100c19108a4d42eae7022b3ee0a7f6c5"
+      },
+      {
+        "step": "contribute round 0 (ada)",
+        "hash": "8ff18178eb831bcadc2dacaf7d46eb9894a8c0cb20bb765e65df69189ada3343"
+      },
+      {
+        "step": "contribute round 0 (lupe)",
+        "hash": "52d25ce99317cd86156a260dae3364dfcc4c2f3b2795e8a283ff7faaae81201d"
+      },
+      {
+        "step": "payout round 0 — triggered by lupe after deadline; raj's miss becomes an IOU to ada",
+        "hash": "a71ab1317d67b7c0a91d55426e675cbe35de961e731c5d46deec63c3747f7308"
+      },
+      {
+        "step": "contribute round 1 (ada)",
+        "hash": "a722a3a783f4eadc695bd7c31639e8b896fbe3d6976801d78d93c33cc659f5d1"
+      },
+      {
+        "step": "contribute round 1 (lupe)",
+        "hash": "4b16131446fdc9399bec65de6ef601e8f7a398fd3bb3815a3df4bc4a851ff6c5"
+      },
+      {
+        "step": "contribute round 1 (raj)",
+        "hash": "8e6710cbfdc08c62599343b24c4411176506b23981df69a6fed7e8576d3dda38"
+      },
+      {
+        "step": "payout round 1",
+        "hash": "a0acb351fdfb6f9e4cb6e87f5f48055367984529c42530e4d10b9918412b741f"
+      },
+      {
+        "step": "contribute round 2 (ada)",
+        "hash": "15d541738b309c90d12b27fa4b14b7df14e81aad79c78fd30d08f0fe58036e48"
+      },
+      {
+        "step": "contribute round 2 (lupe)",
+        "hash": "51768d2bcab07275bb48091dc22c948fecfb8c959c343c271b43a4530e5e5c69"
+      },
+      {
+        "step": "contribute round 2 (raj)",
+        "hash": "a0f53a8f0a71cac699b55ba628fc25fdd572bcafa8b8b83d4b34ccc943f356ab"
+      },
+      {
+        "step": "payout round 2",
+        "hash": "635240fa593d8ec07ffe2909ea88ab1a7f2e97b26d556792399f3b0e957213e2"
+      },
+      {
+        "step": "close_circle — return unused deposits",
+        "hash": "80e81057eb9294bc7282d6b5be0722d93f2cca0de3fe841e186c2bac07c73183"
+      }
+    ]
   }
 ]

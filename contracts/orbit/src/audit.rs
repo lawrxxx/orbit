@@ -44,7 +44,7 @@ fn world(n: usize) -> W {
 }
 
 impl W {
-    fn orbit_with(&self, n: usize, deposit_rounds: u32) -> u32 {
+    fn orbit(&self, n: usize) -> u32 {
         let e = &self.env;
         let id = self.orbit.create_circle(
             &self.u[0],
@@ -52,7 +52,6 @@ impl W {
             &String::from_str(e, "orbit"),
             &A,
             &(n as u32),
-            &deposit_rounds,
             &R,
         );
         for m in &self.u[1..n] {
@@ -98,88 +97,97 @@ fn all_but(n: usize, skip: &[usize]) -> SVec<usize> {
     (0..n).filter(|i| !skip.contains(i)).collect()
 }
 
-// ---------------------------------------------------------------- collateral model
+// ---------------------------------------------------------------- position-priced deposits
 
-/// F-01. With a one-payment deposit, the first recipient can take the payout and
-/// stop paying. Their gain is exactly (n - 2) payments, paid by members still waiting.
-/// This is the documented bound of the "1 payment" option, not a bug in accounting.
-#[test]
-fn f01_one_payment_deposit_loss_is_bounded_and_exact() {
-    let n = 10;
-    let w = world(n);
-    let id = w.orbit_with(n, 1);
-    assert_eq!(w.round(id, 0, &all_but(n, &[])), Status::Active);
-    assert_eq!(w.round(id, 1, &all_but(n, &[0])), Status::Active); // deposit covers
-    assert_eq!(w.round(id, 2, &all_but(n, &[0])), Status::Defaulted);
-    w.orbit.close_circle(&id, &w.u[5]);
-    w.check(id);
-    assert_eq!(w.net(0), (n as i128 - 2) * A);
-    let losers: i128 = (2..n).map(|i| w.net(i)).sum();
-    assert_eq!(losers, -2 * (n as i128 - 2) * A);
+fn collateral(w: &W, id: u32, i: usize) -> i128 {
+    w.orbit.get_member(&id, &w.u[i]).collateral
 }
 
-/// F-01 fix. With full protection (deposit = n - 1 payments) the same attacker
-/// gains nothing and every honest member ends exactly even.
+/// The member at position r of n locks (n - 1 - r) payments. Last in line locks nothing.
 #[test]
-fn f01_full_deposit_makes_early_default_harmless() {
-    let n = 10;
-    let w = world(n);
-    let id = w.orbit_with(n, (n - 1) as u32);
-    w.round(id, 0, &all_but(n, &[]));
-    for r in 1..n as u32 {
-        assert_eq!(w.round(id, r, &all_but(n, &[0])), if r as usize == n - 1 { Status::Completed } else { Status::Active });
-    }
-    w.orbit.close_circle(&id, &w.u[3]);
-    w.check(id);
-    for i in 0..n {
-        assert_eq!(w.net(i), 0, "member {i} should end even");
-    }
-    let m0 = w.orbit.get_member(&id, &w.u[0]);
-    assert_eq!(m0.strikes, (n - 1) as u32);
-    assert_eq!(w.orbit.get_reputation(&w.u[0]).strikes, (n - 1) as u32);
-}
-
-/// Half protection: loss is capped at (n - 1 - deposit_rounds) payments.
-#[test]
-fn f01_partial_deposit_caps_loss() {
-    let n = 6;
-    let w = world(n);
-    let d = 3;
-    let id = w.orbit_with(n, d);
-    w.round(id, 0, &all_but(n, &[]));
-    let mut r = 1;
-    loop {
-        let s = w.round(id, r, &all_but(n, &[0]));
-        if s == Status::Defaulted {
-            break;
-        }
-        r += 1;
-    }
-    assert_eq!(r, d + 1, "defaults on the first miss after the deposit runs out");
-    w.orbit.close_circle(&id, &w.u[1]);
-    w.check(id);
-    assert_eq!(w.net(0), (n as i128 - 1 - d as i128) * A);
-}
-
-#[test]
-fn repeated_misses_consume_one_payment_each() {
+fn deposits_are_priced_by_position() {
     let n = 4;
     let w = world(n);
-    let id = w.orbit_with(n, 3);
-    for r in 0..3u32 {
-        w.round(id, r, &all_but(n, &[3]));
-        let m = w.orbit.get_member(&id, &w.u[3]);
-        assert_eq!(m.collateral, (3 - (r as i128 + 1)) * A);
-        assert_eq!(m.strikes, r + 1);
+    let e = &w.env;
+    let id = w.orbit.create_circle(&w.u[0], &String::from_str(e, "O"), &String::from_str(e, "orbit"), &A, &4, &R);
+    for i in 1..n {
+        w.orbit.join(&id, &w.u[i]);
     }
-    // last round: member 3 is the recipient with no deposit left and misses again.
-    // Their own missed payment is taken from their payout, so the orbit still completes.
-    assert_eq!(w.round(id, 3, &all_but(n, &[3])), Status::Completed);
-    assert_eq!(w.orbit.get_member(&id, &w.u[3]).strikes, 4);
+    for i in 0..n {
+        assert_eq!(collateral(&w, id, i), (n as i128 - 1 - i as i128) * A);
+    }
+    w.check(id);
+    assert_eq!(w.token.balance(&w.orbit.address), 6 * A);
+}
+
+/// Deposits are sized for the seat count at join, then trimmed at start to the real size.
+#[test]
+fn start_trims_deposits_to_actual_size() {
+    let w = world(3);
+    let e = &w.env;
+    let id = w.orbit.create_circle(&w.u[0], &String::from_str(e, "O"), &String::from_str(e, "orbit"), &A, &6, &R);
+    w.orbit.join(&id, &w.u[1]);
+    w.orbit.join(&id, &w.u[2]);
+    assert_eq!(collateral(&w, id, 0), 5 * A);
+    w.orbit.start(&id, &w.u[0]);
+    w.check(id);
+    assert_eq!(collateral(&w, id, 0), 2 * A);
+    assert_eq!(collateral(&w, id, 1), A);
+    assert_eq!(collateral(&w, id, 2), 0);
+    assert_eq!(w.net(0), -2 * A);
+    assert_eq!(w.net(2), 0);
+}
+
+/// F-01, solved by design. The first recipient takes the pot and stops paying.
+/// Their deposit pays every later round, so nobody else loses anything.
+#[test]
+fn f01_early_recipient_who_stops_paying_takes_nothing() {
+    for n in 3..=6usize {
+        let w = world(n);
+        let id = w.orbit(n);
+        w.round(id, 0, &all_but(n, &[]));
+        for r in 1..n as u32 {
+            let s = w.round(id, r, &all_but(n, &[0]));
+            assert_eq!(s, if r as usize == n - 1 { Status::Completed } else { Status::Active });
+        }
+        w.orbit.close_circle(&id, &w.u[1]);
+        w.check(id);
+        for i in 0..n {
+            assert_eq!(w.net(i), 0, "n={n} member {i}");
+        }
+        assert_eq!(w.orbit.get_reputation(&w.u[0]).strikes, n as u32 - 1);
+    }
+}
+
+/// A miss before your payout becomes an IOU to that round's recipient,
+/// repaid from your own payout. The orbit never pauses.
+#[test]
+fn miss_before_payout_becomes_iou_repaid_from_own_payout() {
+    let n = 4;
+    let w = world(n);
+    let id = w.orbit(n);
+    let before = w.token.balance(&w.u[0]);
+    assert_eq!(w.round(id, 0, &all_but(n, &[3])), Status::Active);
+    assert_eq!(w.token.balance(&w.u[0]) - before, 2 * A); // pot of 3, minus own payment
+    assert_eq!(w.orbit.get_round(&id, &0).deferred.len(), 1);
+    w.round(id, 1, &all_but(n, &[3]));
+    let m = w.orbit.get_member(&id, &w.u[3]);
+    assert_eq!((m.debt, m.creditors.len(), m.strikes), (2 * A, 2, 2));
+    assert_eq!(w.orbit.get_member(&id, &w.u[0]).due_in, A);
+    assert_eq!(w.orbit.get_member(&id, &w.u[1]).due_in, A);
+    w.round(id, 2, &all_but(n, &[]));
+    let before = w.token.balance(&w.u[3]);
+    assert_eq!(w.round(id, 3, &all_but(n, &[])), Status::Completed);
+    assert_eq!(w.token.balance(&w.u[3]) - before, A); // pot 4, minus 2 owed, minus own payment
+    let m = w.orbit.get_member(&id, &w.u[3]);
+    assert_eq!((m.debt, m.creditors.len()), (0, 0));
+    for i in 0..n {
+        assert_eq!(w.orbit.get_member(&id, &w.u[i]).due_in, 0);
+    }
     w.orbit.close_circle(&id, &w.u[0]);
     w.check(id);
-    for i in 0..3 {
-        assert_eq!(w.net(i), 0, "members who paid every round end even");
+    for i in 0..n {
+        assert_eq!(w.net(i), 0);
     }
 }
 
@@ -187,46 +195,58 @@ fn repeated_misses_consume_one_payment_each() {
 fn several_members_miss_in_same_round() {
     let n = 5;
     let w = world(n);
-    let id = w.orbit_with(n, 2);
-    assert_eq!(w.round(id, 0, &all_but(n, &[1, 2, 4])), Status::Active);
-    let rd = w.orbit.get_round(&id, &0);
-    assert_eq!(rd.covered.len(), 3);
-    assert!(rd.paid_out);
-    for i in [1, 2, 4] {
-        assert_eq!(w.orbit.get_member(&id, &w.u[i]).collateral, A);
+    let id = w.orbit(n);
+    w.round(id, 0, &all_but(n, &[]));
+    // u0 already paid out (deposit covers), u2 and u4 have not (IOUs to u1)
+    assert_eq!(w.round(id, 1, &all_but(n, &[0, 2, 4])), Status::Active);
+    let rd = w.orbit.get_round(&id, &1);
+    assert_eq!((rd.covered.len(), rd.deferred.len()), (1, 2));
+    assert_eq!(w.orbit.get_member(&id, &w.u[1]).due_in, 2 * A);
+    for r in 2..n as u32 {
+        w.round(id, r, &all_but(n, &[]));
+    }
+    w.orbit.close_circle(&id, &w.u[0]);
+    w.check(id);
+    for i in 0..n {
+        assert_eq!(w.net(i), 0);
     }
 }
 
+/// A recipient who misses their own round just receives one payment less.
 #[test]
-fn last_recipient_missing_own_round_is_covered() {
+fn recipient_missing_own_round_gets_one_less() {
     let n = 3;
     let w = world(n);
-    let id = w.orbit_with(n, 1);
+    let id = w.orbit(n);
     w.round(id, 0, &all_but(n, &[]));
     w.round(id, 1, &all_but(n, &[]));
+    let before = w.token.balance(&w.u[2]);
     assert_eq!(w.round(id, 2, &all_but(n, &[2])), Status::Completed);
+    assert_eq!(w.token.balance(&w.u[2]) - before, 2 * A);
     w.orbit.close_circle(&id, &w.u[0]);
     w.check(id);
-    assert_eq!(w.net(2), 0); // paid 2 + deposit, received 3 payments
+    for i in 0..n {
+        assert_eq!(w.net(i), 0);
+    }
 }
 
+/// Nobody pays at all: the orbit still completes and nobody gains or loses.
 #[test]
-fn defaulted_orbit_refunds_current_round_once() {
-    let n = 3;
+fn nobody_pays_still_completes_with_no_loss() {
+    let n = 4;
     let w = world(n);
-    let id = w.orbit_with(n, 1);
-    w.round(id, 0, &all_but(n, &[2]));
-    assert_eq!(w.round(id, 1, &all_but(n, &[2])), Status::Defaulted);
-    // default can't be processed twice
-    assert!(w.orbit.try_payout(&id).is_err());
-    w.orbit.close_circle(&id, &w.u[1]);
+    let id = w.orbit(n);
+    for r in 0..n as u32 {
+        w.round(id, r, &[]);
+    }
+    assert_eq!(w.orbit.get_circle(&id).status, Status::Completed);
+    w.orbit.close_circle(&id, &w.u[0]);
     w.check(id);
-    assert!(w.orbit.try_close_circle(&id, &w.u[1]).is_err());
-    let before: SVec<i128> = (0..n).map(|i| w.net(i)).collect();
-    assert!(w.orbit.try_close_circle(&id, &w.u[0]).is_err());
-    let after: SVec<i128> = (0..n).map(|i| w.net(i)).collect();
-    assert_eq!(before, after, "no second refund");
+    for i in 0..n {
+        assert_eq!(w.net(i), 0);
+    }
 }
+
 
 // ---------------------------------------------------------------- payout enforcement
 
@@ -234,7 +254,7 @@ fn defaulted_orbit_refunds_current_round_once() {
 fn payout_rules() {
     let n = 3;
     let w = world(n);
-    let id = w.orbit_with(n, 1);
+    let id = w.orbit(n);
     // before deadline, unfunded -> refused
     w.orbit.contribute(&id, &w.u[0], &0);
     assert_eq!(w.orbit.try_payout(&id).unwrap_err().unwrap(), Error::NotFunded.into());
@@ -259,7 +279,7 @@ fn payout_rules() {
 fn completed_orbit_cannot_pay_out_again() {
     let n = 3;
     let w = world(n);
-    let id = w.orbit_with(n, 1);
+    let id = w.orbit(n);
     for r in 0..3 {
         w.round(id, r, &all_but(n, &[]));
     }
@@ -277,7 +297,7 @@ fn completed_orbit_cannot_pay_out_again() {
 fn f03_late_payout_still_gives_a_full_round() {
     let n = 3;
     let w = world(n);
-    let id = w.orbit_with(n, 1);
+    let id = w.orbit(n);
     for i in 0..n {
         w.orbit.contribute(&id, &w.u[i], &0);
     }
@@ -291,7 +311,7 @@ fn f03_late_payout_still_gives_a_full_round() {
 fn on_time_payout_keeps_schedule() {
     let n = 3;
     let w = world(n);
-    let id = w.orbit_with(n, 1);
+    let id = w.orbit(n);
     let d0 = w.orbit.get_circle(&id).round_deadline;
     w.round(id, 0, &all_but(n, &[]));
     assert_eq!(w.orbit.get_circle(&id).round_deadline, d0 + R);
@@ -305,7 +325,7 @@ fn on_time_payout_keeps_schedule() {
 fn f02_frozen_recipient_cannot_lock_the_orbit() {
     let n = 3;
     let w = world(n);
-    let id = w.orbit_with(n, 2);
+    let id = w.orbit(n);
     for i in 0..n {
         w.orbit.contribute(&id, &w.u[i], &0);
     }
@@ -333,25 +353,25 @@ fn f02_frozen_recipient_cannot_lock_the_orbit() {
 fn f02_frozen_member_cannot_block_refunds() {
     let n = 3;
     let w = world(n);
-    let id = w.orbit_with(n, 2);
+    let id = w.orbit(n);
     for r in 0..3 {
         w.round(id, r, &all_but(n, &[]));
     }
-    w.sac.set_authorized(&w.u[2], &false);
-    w.orbit.close_circle(&id, &w.u[0]);
+    w.sac.set_authorized(&w.u[0], &false);
+    w.orbit.close_circle(&id, &w.u[1]);
     w.check(id);
-    assert_eq!(w.net(0), 0);
-    assert_eq!(w.orbit.get_member(&id, &w.u[2]).owed, 2 * A);
+    assert_eq!(w.net(1), 0);
+    assert_eq!(w.orbit.get_member(&id, &w.u[0]).owed, 2 * A);
     // claim while still frozen fails and changes nothing
-    assert!(w.orbit.try_claim(&id, &w.u[2]).is_err());
-    assert_eq!(w.orbit.get_member(&id, &w.u[2]).owed, 2 * A);
+    assert!(w.orbit.try_claim(&id, &w.u[0]).is_err());
+    assert_eq!(w.orbit.get_member(&id, &w.u[0]).owed, 2 * A);
     w.check(id);
 }
 
 #[test]
 fn outsider_cannot_claim() {
     let w = world(4);
-    let id = w.orbit_with(3, 1);
+    let id = w.orbit(3);
     assert!(w.orbit.try_claim(&id, &w.u[3]).is_err());
 }
 
@@ -362,7 +382,7 @@ fn outsider_cannot_claim() {
 fn f04_member_can_leave_before_start() {
     let w = world(4);
     let e = &w.env;
-    let id = w.orbit.create_circle(&w.u[0], &String::from_str(e, "O"), &String::from_str(e, "orbit"), &A, &4, &2, &R);
+    let id = w.orbit.create_circle(&w.u[0], &String::from_str(e, "O"), &String::from_str(e, "orbit"), &A, &4, &R);
     w.orbit.join(&id, &w.u[1]);
     w.orbit.join(&id, &w.u[2]);
     w.orbit.join(&id, &w.u[3]);
@@ -377,8 +397,9 @@ fn f04_member_can_leave_before_start() {
     // can't leave twice, creator can't leave, can rejoin at the back
     assert!(w.orbit.try_leave(&id, &w.u[1]).is_err());
     assert!(w.orbit.try_leave(&id, &w.u[0]).is_err());
-    w.orbit.join(&id, &w.u[1]);
-    assert_eq!(w.orbit.get_member(&id, &w.u[1]).position, 3);
+    // leaving closes the seat, so every deposit still matches its position
+    assert_eq!(c.max_members, 3);
+    assert_eq!(w.orbit.try_join(&id, &w.u[1]).unwrap_err().unwrap(), Error::CircleFull.into());
     w.orbit.start(&id, &w.u[0]);
     // no leaving once running
     assert!(w.orbit.try_leave(&id, &w.u[2]).is_err());
@@ -393,11 +414,9 @@ fn f05_parameter_bounds() {
     let e = &w.env;
     let n = || String::from_str(e, "O");
     let t = || String::from_str(e, "orbit");
-    assert_eq!(w.orbit.try_create_circle(&w.u[0], &n(), &t(), &(MIN_AMOUNT - 1), &3, &1, &R).unwrap_err().unwrap(), Error::InvalidAmount.into());
-    assert_eq!(w.orbit.try_create_circle(&w.u[0], &n(), &t(), &A, &3, &0, &R).unwrap_err().unwrap(), Error::InvalidDeposit.into());
-    assert_eq!(w.orbit.try_create_circle(&w.u[0], &n(), &t(), &A, &3, &3, &R).unwrap_err().unwrap(), Error::InvalidDeposit.into());
-    assert_eq!(w.orbit.try_create_circle(&w.u[0], &n(), &t(), &(i128::MAX / 2), &10, &9, &R).unwrap_err().unwrap(), Error::Overflow.into());
-    w.orbit.create_circle(&w.u[0], &n(), &t(), &MIN_AMOUNT, &3, &2, &R);
+    assert_eq!(w.orbit.try_create_circle(&w.u[0], &n(), &t(), &(MIN_AMOUNT - 1), &3, &R).unwrap_err().unwrap(), Error::InvalidAmount.into());
+    assert_eq!(w.orbit.try_create_circle(&w.u[0], &n(), &t(), &(i128::MAX / 2), &10, &R).unwrap_err().unwrap(), Error::Overflow.into());
+    w.orbit.create_circle(&w.u[0], &n(), &t(), &MIN_AMOUNT, &3, &R);
 }
 
 // ---------------------------------------------------------------- authorization
@@ -406,7 +425,7 @@ fn f05_parameter_bounds() {
 fn every_money_action_requires_the_members_signature() {
     let w = world(3);
     let e = &w.env;
-    let id = w.orbit.create_circle(&w.u[0], &String::from_str(e, "O"), &String::from_str(e, "orbit"), &A, &3, &1, &R);
+    let id = w.orbit.create_circle(&w.u[0], &String::from_str(e, "O"), &String::from_str(e, "orbit"), &A, &4, &R);
     let check = |who: &Address| {
         let a = w.env.auths();
         assert!(a.iter().any(|(addr, _)| addr == who), "expected {who:?} to sign");
@@ -428,7 +447,7 @@ fn every_money_action_requires_the_members_signature() {
 fn start_and_cancel_are_creator_only() {
     let w = world(3);
     let e = &w.env;
-    let id = w.orbit.create_circle(&w.u[0], &String::from_str(e, "O"), &String::from_str(e, "orbit"), &A, &3, &1, &R);
+    let id = w.orbit.create_circle(&w.u[0], &String::from_str(e, "O"), &String::from_str(e, "orbit"), &A, &3, &R);
     w.orbit.join(&id, &w.u[1]);
     w.orbit.join(&id, &w.u[2]);
     assert_eq!(w.orbit.try_start(&id, &w.u[1]).unwrap_err().unwrap(), Error::NotCreator.into());
@@ -437,9 +456,11 @@ fn start_and_cancel_are_creator_only() {
 
 // ---------------------------------------------------------------- randomized invariants
 
-/// Hundreds of random orbits with random misses and freezes. After every
-/// operation: held == balance and total tokens are conserved. Honest members
-/// (who never miss) never end below zero when the deposit is full protection.
+/// Hundreds of random orbits: random seat counts (trimmed at start), random
+/// misses and frozen accounts. After every operation held == real balance and
+/// tokens are conserved. Every orbit completes. After close and claims the
+/// contract holds nothing, every IOU is repaid, members who paid every round
+/// end exactly even, and nobody who missed ends ahead.
 #[test]
 fn randomized_accounting_invariants() {
     let mut seed: u64 = 0x9E3779B97F4A7C15;
@@ -449,24 +470,29 @@ fn randomized_accounting_invariants() {
         seed ^= seed << 17;
         seed % m
     };
-    for _case in 0..120 {
-        let n = 3 + rnd(4) as usize;
+    for _case in 0..200 {
+        let n = 3 + rnd(5) as usize;
         let w = world(n);
-        let d = 1 + rnd((n - 1) as u64) as u32;
-        let id = w.orbit_with(n, d);
-        let mut liar: SVec<bool> = (0..n).map(|_| rnd(4) == 0).collect();
+        let seats = (n + rnd(3) as usize).min(10);
+        let e = &w.env;
+        let id = w.orbit.create_circle(&w.u[0], &String::from_str(e, "O"), &String::from_str(e, "orbit"), &A, &(seats as u32), &R);
+        for i in 1..n {
+            w.orbit.join(&id, &w.u[i]);
+        }
+        w.check(id);
+        w.orbit.start(&id, &w.u[0]);
+        w.check(id);
+        let mut liar: SVec<bool> = (0..n).map(|_| rnd(3) == 0).collect();
         let mut r = 0u32;
-        let _ = &r;
         loop {
-            let payers: SVec<usize> = (0..n).filter(|&i| !(liar[i] && rnd(2) == 0)).collect();
             if rnd(10) == 0 {
                 let who = rnd(n as u64) as usize;
                 w.sac.set_authorized(&w.u[who], &false);
-                liar[who] = true; // a frozen member can't pay, so they count as missing
+                liar[who] = true;
             }
-            for &i in &payers {
-                if w.orbit.try_contribute(&id, &w.u[i], &r).is_err() {
-                    // frozen accounts can't pay; that's a miss
+            for i in 0..n {
+                if !(liar[i] && rnd(2) == 0) {
+                    let _ = w.orbit.try_contribute(&id, &w.u[i], &r);
                 }
             }
             if w.orbit.try_payout(&id).is_err() {
@@ -475,11 +501,13 @@ fn randomized_accounting_invariants() {
             }
             w.check(id);
             let c = w.orbit.get_circle(&id);
-            if c.status != Status::Active {
+            if c.status == Status::Completed {
                 break;
             }
+            assert_eq!(c.status, Status::Active);
             r += 1;
         }
+        assert_eq!(r as usize, n - 1, "every round ran");
         w.orbit.close_circle(&id, &w.u[0]);
         w.check(id);
         for i in 0..n {
@@ -487,37 +515,18 @@ fn randomized_accounting_invariants() {
             if w.orbit.get_member(&id, &w.u[i]).owed > 0 {
                 w.orbit.claim(&id, &w.u[i]);
             }
+            let m = w.orbit.get_member(&id, &w.u[i]);
+            assert_eq!((m.debt, m.due_in, m.owed), (0, 0, 0));
         }
         w.check(id);
         assert_eq!(w.orbit.get_circle(&id).held, 0, "everything is paid out or refunded");
-        if d as usize == n - 1 {
-            for i in 0..n {
-                if !liar[i] {
-                    assert!(w.net(i) >= 0, "honest member {i} lost money with full protection: n={n} liar={liar:?} nets={:?} status={:?} r={r}", (0..n).map(|j| w.net(j)).collect::<SVec<_>>(), w.orbit.get_circle(&id).status);
-                }
+        let nets: SVec<i128> = (0..n).map(|j| w.net(j)).collect();
+        for i in 0..n {
+            if liar[i] {
+                assert!(nets[i] <= 0, "member who missed gained: {nets:?} liar={liar:?}");
+            } else {
+                assert_eq!(nets[i], 0, "honest member {i} not even: {nets:?} liar={liar:?}");
             }
         }
     }
-}
-
-/// F-01 worst case for one member. With any deposit below full protection, a
-/// defaulter positioned so their deposit runs out in the last round makes the
-/// last member lose every payment they made: (n - 1) payments.
-#[test]
-fn f01_partial_deposit_worst_case_for_last_member() {
-    let n = 5;
-    let w = world(n);
-    let d = (n - 2) as u32; // largest deposit short of full protection
-    let id = w.orbit_with(n, d);
-    // attacker = position 0: paid out in round 0, then stops paying
-    w.round(id, 0, &all_but(n, &[]));
-    let mut r = 1;
-    while w.round(id, r, &all_but(n, &[0])) == Status::Active {
-        r += 1;
-    }
-    assert_eq!(r as usize, n - 1, "default lands on the last member's round");
-    w.orbit.close_circle(&id, &w.u[1]);
-    w.check(id);
-    assert_eq!(w.net(n - 1), -((n as i128 - 1) * A));
-    assert_eq!(w.net(0), (n as i128 - 1 - d as i128) * A);
 }

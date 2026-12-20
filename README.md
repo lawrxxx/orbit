@@ -9,19 +9,22 @@ Orbit is one product for everyone, everywhere. It is inspired by rotating saving
 | | |
 |---|---|
 | Live app | **https://orbit-blue-psi.vercel.app** (verified: passkey sign-up, sponsored wallet deploy, faucet, `create_circle` → [`82dd7173…`](https://stellar.expert/explorer/testnet/tx/82dd717391b4873ff88071a87ebc81aa317eded9ec9e9ccd1533daf63a165c37)) |
-| Orbit contract (testnet) | [`CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO`](https://stellar.expert/explorer/testnet/contract/CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO) |
+| Orbit contract (testnet) | [`CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU`](https://stellar.expert/explorer/testnet/contract/CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU) |
 | USDC (Circle testnet, SAC) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) (issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) |
 
 ## How it works
 
 1. **Create.** Pick a name, the term your family uses, the amount (USDC), 3–10 members and the round length. The creator is member #1.
-2. **Join.** Open the invite link, read the rules, and join. Joining **locks a deposit** of 1 to (members − 1) payments; the creator picks the size and the app shows the most an honest member could lose for each choice. Payout order is join order. Members can leave and get their deposit back until the orbit starts.
+2. **Join.** Open the invite link, read the rules, and join. Payout order is join order. Joining **locks a deposit priced by your place in line**: the member at position r of n locks (n − 1 − r) payments, so the first in line locks the most and the last locks nothing. Deposits are sized for the seat count at join and trimmed when the orbit starts. Members can leave and get their deposit back until the orbit starts; leaving closes that seat.
 3. **Contribute.** Each round every member pays the fixed amount before the deadline. The app shows who has paid, who hasn't, and what's left to collect.
-4. **Payout.** Once the pot is full, *anyone* can release it to that round's recipient. After the deadline, anyone can trigger default processing. Each unpaid member's collateral covers their share, and a **strike** is written to their on-chain record.
-5. **Shortfall.** If someone misses again with no collateral left, the circle moves to an explicit `Defaulted` state and payouts stop. Anyone can then dissolve it: this round's payers get their money back, unused collateral is returned, and consumed collateral stays spent.
-6. **Finish.** After everyone has received once, `close_circle` returns unused collateral and adds "circles completed" to every member's record.
+4. **Payout.** Once the pot is full, *anyone* can release it to that round's recipient. After the deadline, anyone can release it anyway, and every unpaid member gets a **strike** on their on-chain record:
+   - already paid out → their deposit covers the payment (it always holds enough: one payment per round left);
+   - still waiting → the payment becomes an **IOU** to this round's recipient, taken from the debtor's own payout later and sent automatically;
+   - the recipient themself → they simply receive one payment less.
+5. **No pauses.** So the orbit always runs to the end. There is no "defaulted" state.
+6. **Finish.** After everyone has received once, `close_circle` returns unused deposits and adds "circles completed" to every member's record.
 
-A deposit covers as many missed payments as it holds. With **full protection** (members − 1 payments) a member who pays every round cannot lose money even if an early recipient stops paying. Smaller deposits leave a bounded risk, which the UI states in money before anyone joins. See [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
+**What this guarantees** (checked over 200 randomized orbits with random misses, frozen accounts and seat counts in `contracts/orbit/src/audit.rs`): a member who pays every round ends exactly even, a member who misses never ends ahead, every orbit completes, and the contract ends holding nothing. A defaulter can't profit: the most they can do is stop paying and get their own money back late. The cost is that early positions lock more up front. See [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
 
 ### Portable reputation
 Every address has a public record (`get_reputation`) shared by all circles: **circles joined, circles completed, rounds paid on time, strikes**. Only the contract's own state transitions write it. Each update is tied to a once-only event (a contribution flag, a collateral consumption, a close), so it can't be counted twice. The app shows the raw counts, not a score.
@@ -63,18 +66,18 @@ flowchart LR
 
 | Function | Who | What |
 |---|---|---|
-| `create_circle(creator, name, term, amount, max_members, deposit_rounds, round_secs) → id` | creator | min 1 USDC, deposit 1..members−1 payments; creator joins at #1 and locks the deposit |
-| `join(circle_id, member)` | member | Forming only; no duplicates; not full; locks collateral |
+| `create_circle(creator, name, term, amount, max_members, round_secs) → id` | creator | min 1 USDC; creator joins at #1 and locks (max_members − 1) payments |
+| `join(circle_id, member)` | member | Forming only; no duplicates; not full; locks (max_members − 1 − position) payments |
 | `start(circle_id, caller)` | creator | ≥3 members; opens round 0, deadline = now + round |
 | `contribute(circle_id, member, round)` | member | current round, before deadline, once |
-| `payout(circle_id) → Status` | **anyone** | full → pay; after deadline → consume collateral + strikes, or `Defaulted` |
-| `close_circle(circle_id, caller) → Status` | anyone (creator if Forming) | Completed → refunds + completed++; Defaulted → dissolve; Forming → cancel |
+| `payout(circle_id) → Status` | **anyone** | full → pay; after deadline → strikes, deposits cover post-payout misses, IOUs for pre-payout misses; repays the recipient's IOUs from their payout |
+| `close_circle(circle_id, caller) → Status` | anyone (creator if Forming) | Completed → refunds + completed++; Forming → cancel |
 | `get_circle`, `get_member`, `get_round`, `get_reputation`, `circle_count`, `token` | read | |
 
-| `leave(circle_id, member)` | member | Forming only, not the creator; deposit returned, later members move up |
+| `leave(circle_id, member)` | member | Forming only, not the creator; deposit returned, later members move up, seat closed |
 | `claim(circle_id, member) → amount` | member | collects money a payout or refund couldn't deliver (e.g. a frozen account) |
 
-Events: `circle_created`, `member_joined`, `circle_started`, `contributed`, `collateral_used`, `circle_defaulted`, `payout`, `refund`, `owed`, `claimed`, `member_left`, `circle_closed`.
+Events: `circle_created`, `member_joined`, `circle_started`, `contributed`, `collateral_used`, `deferred`, `repaid`, `payout`, `refund`, `owed`, `claimed`, `member_left`, `circle_closed`.
 Errors are typed (`Error` enum, codes 1–18), and the app maps each one to plain English.
 
 ### Backup passkey
@@ -83,26 +86,28 @@ A lost passkey means a lost wallet, and Orbit has no master key. From Profile, m
 
 ## Proof: real testnet transactions
 
-Script run (`npm run e2e`, G-accounts, 1 USDC rounds, 1-payment deposit, orbit #1 on the current contract):
+Script run (`npm run e2e`, G-accounts, 1 USDC rounds, orbit #1 on the current contract). Raj misses round 1 before his payout; his IOU to Ada is repaid from his own payout in round 3:
 
 | Step | Transaction |
 |---|---|
-| `create_circle` (creator locks the deposit) | [`6c51e725…`](https://stellar.expert/explorer/testnet/tx/6c51e72564d34c02b28d36e1f05d643b85448cf2ca70c1c126de8000c2928d76) |
-| `start` | [`f9d1c307…`](https://stellar.expert/explorer/testnet/tx/f9d1c307ab4d4c9814fcf56b6f6361c891037f6b6a406d7b83c4b780a71781dd) |
-| `contribute` (real USDC) | [`4d4f3df8…`](https://stellar.expert/explorer/testnet/tx/4d4f3df89383f80fef830fcbaa34f9a4f2560e4db1d4a5e960d09890cc7ffa67) |
-| `payout` after deadline: raj's deposit covers, strike recorded, ada gets the full 3 USDC | [`2e03e3ca…`](https://stellar.expert/explorer/testnet/tx/2e03e3ca80566a0adcf3739355fb3cee27562155916e532cbd8673e2d11ad3cf) |
-| `close_circle`: unused deposits returned, everyone ends at net 0 | [`190e28ed…`](https://stellar.expert/explorer/testnet/tx/190e28ed20e093603943a82644298d018d3c2331f1dadc9f45f2d21b79b3d6af) |
+| `create_circle` (Ada is first of 3, locks 2 USDC) | [`afafb300…`](https://stellar.expert/explorer/testnet/tx/afafb3006be03c40edea614c4a9e331b8a9793883a6619557867e80b020d7dc6) |
+| `join` (Raj, last in line, locks nothing) | [`35687880…`](https://stellar.expert/explorer/testnet/tx/356878803f55071b77cbbb423b8a48349d3d41615ed1cd5fe28c7bc87340c352) |
+| `start` | [`c82a1884…`](https://stellar.expert/explorer/testnet/tx/c82a188478ed788195bfafab00162eb5100c19108a4d42eae7022b3ee0a7f6c5) |
+| `contribute` (real USDC) | [`8ff18178…`](https://stellar.expert/explorer/testnet/tx/8ff18178eb831bcadc2dacaf7d46eb9894a8c0cb20bb765e65df69189ada3343) |
+| `payout` after deadline: Raj's miss becomes a 1 USDC IOU to Ada, strike recorded | [`a71ab131…`](https://stellar.expert/explorer/testnet/tx/a71ab1317d67b7c0a91d55426e675cbe35de961e731c5d46deec63c3747f7308) |
+| `payout` round 3: Raj receives 2, Ada gets her 1 back | [`635240fa…`](https://stellar.expert/explorer/testnet/tx/635240fa593d8ec07ffe2909ea88ab1a7f2e97b26d556792399f3b0e957213e2) |
+| `close_circle`: unused deposits returned, everyone ends at net 0, contract holds 0 | [`80e81057…`](https://stellar.expert/explorer/testnet/tx/80e81057eb9294bc7282d6b5be0722d93f2cca0de3fe841e186c2bac07c73183) |
 
-Browser run (`scripts/ui-e2e.cjs`: three **passkey** wallets, every tx **fee-sponsored**, full-protection deposit):
+Browser run (`scripts/ui-e2e.cjs`: four **passkey** wallets, every tx **fee-sponsored**):
 
 | Step | Transaction |
 |---|---|
-| start | [`eea273e5…`](https://stellar.expert/explorer/testnet/tx/eea273e58de3162623936328383e15d77dd847f04e701f64242cc6a561059889) |
-| passkey contribution | [`6a2acf2b…`](https://stellar.expert/explorer/testnet/tx/6a2acf2bc8c0d8a2bd58805fcca4df1b90357ac86b7909c2c86891638ae893bb) |
-| payout after deadline; deposit covers missed payment | [`1fb6ed4c…`](https://stellar.expert/explorer/testnet/tx/1fb6ed4c52bb6e98d9e64b4b6eab97b92674a14d4b7373575aa77976a66ad6ed) |
-| close and return deposits | [`47dc781c…`](https://stellar.expert/explorer/testnet/tx/47dc781c33f22659037abe022471b53b6ee50d46e89ad38353c0d669a4dbbc86) |
-
-After the run, the passkey wallets' native XLM balance was `0`.
+| Kofi joins, then leaves before start (deposit back, seat closed) | [`3a2e272c…`](https://stellar.expert/explorer/testnet/tx/3a2e272c09c3a79b1767d8565b6925ee7e752868435a28ff9aa665b9d5b7d948), [`b76651aa…`](https://stellar.expert/explorer/testnet/tx/b76651aac900c8cadc4e4a71a5a569f8a5eb520177ed1287d3f3e109b30dd30f) |
+| start | [`f7e23b36…`](https://stellar.expert/explorer/testnet/tx/f7e23b367f7f4a9e35c0334c2ab7dffdd35c4f3d00ea7f036f592ff853d563e5) |
+| passkey contribution | [`3f69f7ae…`](https://stellar.expert/explorer/testnet/tx/3f69f7aef54bbb1761d5b8e449593fb62a4cc3d8b5eef4ee8ecbaf9d3205f2f1) |
+| payout after deadline; Raj's miss becomes an IOU | [`bb641e0a…`](https://stellar.expert/explorer/testnet/tx/bb641e0aa8a0d666d39a37d73e6ceb1f7cc350da031d98f3e46adacd5ae80902) |
+| last payout; IOU repaid from Raj's payout | [`b73f07e7…`](https://stellar.expert/explorer/testnet/tx/b73f07e73129df5e0180e8ca3ef53550827888ed6c3f5feba1671dc65466fb62) |
+| close and return deposits | [`2e82b75a…`](https://stellar.expert/explorer/testnet/tx/2e82b75abb2be117699c8b5580750f5994ef241e6f26838e46e7ad9cfa5aa90d) |
 
 ## Run it
 
@@ -115,11 +120,11 @@ npm install            # installs workspaces and builds the generated contract c
 
 **Contract tests**
 ```bash
-npm run contract:test  # 35 tests (16 unit + 19 adversarial, incl. 120 randomized orbits): happy path, defaults, insufficient collateral, double payout,
+npm run contract:test  # 33 tests (14 unit + 19 adversarial, incl. 200 randomized orbits): happy path, misses, IOUs, deposit trimming, double payout,
                        # duplicate/late/wrong-round contributions, auth, refunds, isolation, reputation
 ```
 
-**Real testnet flow (no browser)**: creates and funds keys in `scripts/.keys/`, swaps XLM for Circle testnet USDC on the testnet DEX, and runs a full circle with a default:
+**Real testnet flow (no browser)**: creates and funds keys in `scripts/.keys/`, swaps XLM for Circle testnet USDC on the testnet DEX, and runs a full orbit with a missed payment:
 ```bash
 npm run e2e
 ```
@@ -165,7 +170,7 @@ Set the Vercel project's root directory to `app`. `app/vercel.json` already runs
 
 | Area | Status |
 |---|---|
-| Soroban contract: circles, collateral, defaults, strikes, payouts, refunds, reputation | **Implemented & verified on testnet** |
+| Soroban contract: orbits, position-priced deposits, IOUs, strikes, payouts, refunds, reputation | **Implemented & verified on testnet** |
 | Real Circle testnet USDC transfers | **Implemented & verified** |
 | Passkey smart wallets (smart-account-kit, OZ stellar-accounts v0.8) | **Implemented & verified** in Chromium with virtual authenticators. Real-device testing on iOS/Android not done |
 | Fee sponsorship (users hold 0 XLM) | **Implemented & verified** via Orbit's own `/api/relay`. SDF's public relayer can't be used (origin allowlist and `execute`-only) |

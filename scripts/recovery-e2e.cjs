@@ -81,14 +81,13 @@ const session = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('o
     if (bWallet !== wallet) throw new Error(`recovered ${bWallet}, expected ${wallet}`);
     log('✔ device B recovered the same wallet');
 
-    // Backup alone signs a real Orbit transaction (locks a 2 USDC deposit).
+    // Backup alone signs a real Orbit transaction (locks a 2 USDC deposit as first of 3).
     await B.page.goto(BASE + '/create');
     await B.page.fill('#cname', 'Recovered');
     await B.page.click('button:has-text("Continue")');
     await B.page.fill('#amt', '1');
     await B.page.locator('input[type=range]').fill('3');
     await B.page.click('button:has-text("Continue")');
-    await B.page.click('button:has-text("Review")');
     await B.page.click('button:has-text("Create and lock")');
     await toast(B.page, 'Your orbit is ready', 'backup passkey signs create_circle');
     await B.page.waitForURL('**/c/**', { timeout: 60000 });

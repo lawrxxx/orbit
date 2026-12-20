@@ -117,9 +117,6 @@
                   "u32": 3
                 },
                 {
-                  "u32": 1
-                },
-                {
                   "u64": "604800"
                 }
               ]
@@ -139,7 +136,7 @@
                       "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHK3M"
                     },
                     {
-                      "i128": "100000000"
+                      "i128": "200000000"
                     }
                   ]
                 }
@@ -211,28 +208,7 @@
               ]
             }
           },
-          "sub_invocations": [
-            {
-              "function": {
-                "contract_fn": {
-                  "contract_address": "CBEPDNVYXQGWB5YUBXKJWYJA7OXTZW5LFLNO5JRRGE6Z6C5OSUZPCCEL",
-                  "function_name": "transfer",
-                  "args": [
-                    {
-                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDR4"
-                    },
-                    {
-                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHK3M"
-                    },
-                    {
-                      "i128": "100000000"
-                    }
-                  ]
-                }
-              },
-              "sub_invocations": []
-            }
-          ]
+          "sub_invocations": []
         }
       ]
     ],
@@ -845,14 +821,6 @@
                   },
                   {
                     "key": {
-                      "symbol": "deposit_rounds"
-                    },
-                    "val": {
-                      "u32": 1
-                    }
-                  },
-                  {
-                    "key": {
                       "symbol": "held"
                     },
                     "val": {
@@ -990,6 +958,30 @@
                   },
                   {
                     "key": {
+                      "symbol": "creditors"
+                    },
+                    "val": {
+                      "vec": []
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "debt"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "due_in"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "owed"
                     },
                     "val": {
@@ -1085,6 +1077,30 @@
                   },
                   {
                     "key": {
+                      "symbol": "creditors"
+                    },
+                    "val": {
+                      "vec": []
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "debt"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "due_in"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "owed"
                     },
                     "val": {
@@ -1173,6 +1189,30 @@
                   {
                     "key": {
                       "symbol": "collateral"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "creditors"
+                    },
+                    "val": {
+                      "vec": []
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "debt"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "due_in"
                     },
                     "val": {
                       "i128": "0"
@@ -1473,6 +1513,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "deferred"
+                    },
+                    "val": {
+                      "vec": []
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "index"
                     },
                     "val": {
@@ -1501,14 +1549,6 @@
                     },
                     "val": {
                       "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "uncovered"
-                    },
-                    "val": {
-                      "vec": []
                     }
                   }
                 ]
@@ -1578,6 +1618,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "deferred"
+                    },
+                    "val": {
+                      "vec": []
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "index"
                     },
                     "val": {
@@ -1606,14 +1654,6 @@
                     },
                     "val": {
                       "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK3IM"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "uncovered"
-                    },
-                    "val": {
-                      "vec": []
                     }
                   }
                 ]
@@ -1683,6 +1723,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "deferred"
+                    },
+                    "val": {
+                      "vec": []
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "index"
                     },
                     "val": {
@@ -1711,14 +1759,6 @@
                     },
                     "val": {
                       "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDR4"
-                    }
-                  },
-                  {
-                    "key": {
-                      "symbol": "uncovered"
-                    },
-                    "val": {
-                      "vec": []
                     }
                   }
                 ]

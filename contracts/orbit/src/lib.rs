@@ -4,6 +4,16 @@
 //! One contract hosts many circles (keyed by `u32` id) and one shared,
 //! address-keyed reputation table. Every circle's funds are tracked in its own
 //! `held` counter so circles can never spend each other's money.
+//!
+//! Protection model ("position-priced deposits"):
+//! - A member in payout position `r` (0-based) of `n` locks `n - 1 - r`
+//!   payments: exactly what they could still owe after they are paid. The
+//!   first in line locks the most, the last locks nothing.
+//! - A payment missed *after* your payout is taken from your deposit.
+//! - A payment missed *before* your payout becomes an IOU to that round's
+//!   recipient, repaid out of your own payout when your turn comes.
+//! - So every round pays out, the orbit never pauses, and a member who pays
+//!   every round always ends with exactly what they put in.
 
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
@@ -53,6 +63,7 @@ pub enum Error {
     InvalidText = 16,
     NotClosable = 17,
     Overflow = 18,
+    /// Unused since position-priced deposits. Kept so error codes don't shift.
     InvalidDeposit = 19,
     NothingOwed = 20,
 }
@@ -66,8 +77,8 @@ pub enum Status {
     Active = 1,
     /// Every member has received the pot once. Collateral can be refunded.
     Completed = 2,
-    /// A deadline passed and collateral could not cover every missed
-    /// contribution. Payout is blocked; the circle can only be dissolved.
+    /// Unreachable since position-priced deposits (every round can pay out).
+    /// Kept so status codes don't shift.
     Defaulted = 3,
     /// Collateral and any stranded funds have been returned. Terminal.
     Closed = 4,
@@ -86,11 +97,9 @@ pub struct Circle {
     pub token: Address,
     /// Contribution per member per round, in token base units (USDC: 7 dp).
     pub amount: i128,
+    /// Seats. Drops by one when a member leaves before start, so the deposit
+    /// everyone locked still covers their final position.
     pub max_members: u32,
-    /// Deposit each member locks on join, as a number of contributions
-    /// (1..=max_members-1). Covers that many missed rounds. At max_members-1 an
-    /// early recipient who stops paying is fully covered, so nobody is short.
-    pub deposit_rounds: u32,
     pub round_secs: u64,
     pub status: Status,
     pub members: Vec<Address>,
@@ -108,8 +117,9 @@ pub struct Member {
     pub address: Address,
     /// Payout position (0-based, join order).
     pub position: u32,
-    /// Deposit still locked. Starts at amount * deposit_rounds; each missed
-    /// round consumes exactly `amount`.
+    /// Deposit still locked. `amount * (seats - 1 - position)` at join, trimmed
+    /// at start to `amount * (members - 1 - position)`. Each payment missed
+    /// after this member's payout consumes exactly `amount`.
     pub collateral: i128,
     pub strikes: u32,
     pub rounds_on_time: u32,
@@ -118,6 +128,12 @@ pub struct Member {
     /// Money this member is entitled to but a push transfer failed (e.g. their
     /// account was frozen). Withdraw with `claim`. Never blocks other members.
     pub owed: i128,
+    /// Payments this member missed before their payout. Repaid from their
+    /// payout to `creditors` (one entry per missed round).
+    pub debt: i128,
+    pub creditors: Vec<Address>,
+    /// IOUs other members owe this member, paid when each of them is paid out.
+    pub due_in: i128,
 }
 
 #[contracttype]
@@ -135,10 +151,11 @@ pub struct Round {
     pub deadline: u64,
     /// Members who contributed themselves, on time.
     pub contributed: Vec<Address>,
-    /// Members whose missed contribution was covered by their collateral.
+    /// Members (already paid out) whose missed payment came from their deposit.
     pub covered: Vec<Address>,
-    /// Members who missed and had no collateral left (blocks payout).
-    pub uncovered: Vec<Address>,
+    /// Members (not yet paid out) whose missed payment became an IOU to this
+    /// round's recipient.
+    pub deferred: Vec<Address>,
     /// Tokens collected for this round so far.
     pub pot: i128,
     pub paid_out: bool,
@@ -214,12 +231,26 @@ pub struct CollateralUsed {
     pub strikes: u32,
 }
 
-#[contractevent(topics = ["circle_defaulted"])]
-pub struct CircleDefaulted {
+#[contractevent(topics = ["deferred"])]
+pub struct Deferred {
     #[topic]
     pub circle_id: u32,
+    #[topic]
+    pub member: Address,
+    pub to: Address,
     pub round: u32,
-    pub uncovered: u32,
+    pub amount: i128,
+    pub strikes: u32,
+}
+
+#[contractevent(topics = ["repaid"])]
+pub struct Repaid {
+    #[topic]
+    pub circle_id: u32,
+    #[topic]
+    pub member: Address,
+    pub to: Address,
+    pub amount: i128,
 }
 
 #[contractevent(topics = ["payout"])]
@@ -364,7 +395,7 @@ fn new_round(env: &Env, c: &Circle) -> Round {
         deadline: c.round_deadline,
         contributed: Vec::new(env),
         covered: Vec::new(env),
-        uncovered: Vec::new(env),
+        deferred: Vec::new(env),
         pot: 0,
         paid_out: false,
     }
@@ -418,8 +449,8 @@ impl Orbit {
         env.storage().instance().get(&Key::Token).unwrap()
     }
 
-    /// Create a circle. The creator joins at position 0 and locks one
-    /// contribution as collateral.
+    /// Create a circle. The creator joins at position 0 and locks
+    /// `max_members - 1` payments.
     pub fn create_circle(
         env: Env,
         creator: Address,
@@ -427,7 +458,6 @@ impl Orbit {
         term: String,
         amount: i128,
         max_members: u32,
-        deposit_rounds: u32,
         round_secs: u64,
     ) -> u32 {
         creator.require_auth();
@@ -436,9 +466,6 @@ impl Orbit {
         }
         if !(MIN_MEMBERS..=MAX_MEMBERS).contains(&max_members) {
             panic_with_error!(&env, Error::InvalidMemberCount);
-        }
-        if deposit_rounds < 1 || deposit_rounds > max_members - 1 {
-            panic_with_error!(&env, Error::InvalidDeposit);
         }
         if !(MIN_ROUND_SECS..=MAX_ROUND_SECS).contains(&round_secs) {
             panic_with_error!(&env, Error::InvalidDuration);
@@ -463,7 +490,6 @@ impl Orbit {
             token: Self::token(env.clone()),
             amount,
             max_members,
-            deposit_rounds,
             round_secs,
             status: Status::Forming,
             members: Vec::new(&env),
@@ -484,7 +510,8 @@ impl Orbit {
         id
     }
 
-    /// Join a forming circle, locking one contribution as collateral.
+    /// Join a forming circle at the back of the line, locking
+    /// `seats - 1 - position` payments.
     pub fn join(env: Env, circle_id: u32, member: Address) {
         member.require_auth();
         Self::join_inner(&env, circle_id, &member);
@@ -503,6 +530,26 @@ impl Orbit {
         }
         if c.members.len() < MIN_MEMBERS {
             panic_with_error!(&env, Error::TooFewMembers);
+        }
+        // Trim each deposit to what this member's final position needs. It was
+        // sized for a full orbit, so it can only be too big, never too small.
+        let n = c.members.len();
+        for (rank, addr) in c.members.iter().enumerate() {
+            let mut m = load_member(&env, circle_id, &addr);
+            let need = c.amount * (n - 1 - rank as u32) as i128;
+            let extra = sub(&env, m.collateral, need);
+            if extra > 0 {
+                m.collateral = need;
+                save_member(&env, circle_id, &m);
+                c.held = sub(&env, c.held, extra);
+                pay_out(&env, &mut c, &addr, extra);
+                Refunded {
+                    circle_id,
+                    member: addr.clone(),
+                    amount: extra,
+                }
+                .publish(&env);
+            }
         }
         c.status = Status::Active;
         c.current_round = 0;
@@ -561,117 +608,111 @@ impl Orbit {
         .publish(&env);
     }
 
-    /// Anyone may call. If the round is fully funded, pay the recipient.
-    /// If the deadline has passed, first cover every missed contribution from
-    /// that member's collateral (recording a strike). If collateral can't
-    /// cover everyone, the circle moves to `Defaulted` and nothing is paid.
-    /// Returns the status after the call.
+    /// Anyone may call. Pays this round's recipient once everyone has paid,
+    /// or after the deadline. For each missed payment:
+    /// - the member was already paid out: their deposit pays it;
+    /// - the member wasn't paid out yet: it becomes an IOU to this round's
+    ///   recipient, repaid from that member's own payout later;
+    /// - the recipient missed their own payment: they get one payment less.
+    /// Before the recipient is paid, any IOUs they owe are repaid from their
+    /// payout. Every miss is a strike. Returns the status after the call.
     pub fn payout(env: Env, circle_id: u32) -> Status {
         let mut c = load_circle(&env, circle_id);
         if c.status != Status::Active {
             panic_with_error!(&env, Error::NotActive);
         }
-        let mut r = load_round(&env, circle_id, c.current_round).unwrap();
+        let k = c.current_round;
+        let mut r = load_round(&env, circle_id, k).unwrap();
         let n = c.members.len();
         let now = env.ledger().timestamp();
-        let recipient = c.members.get_unchecked(c.current_round);
-        // A recipient who missed their own round is paid one payment less
-        // instead of drawing on their deposit. Their missed payment would only
-        // have come straight back to them, so nobody else is short.
-        let mut self_missed = false;
+        let recipient = c.members.get_unchecked(k);
 
         if r.contributed.len() < n {
             if now <= c.round_deadline {
                 panic_with_error!(&env, Error::NotFunded);
             }
-            // Pass 1: can collateral cover every unpaid member?
-            let mut unpaid: Vec<Member> = Vec::new(&env);
-            let mut uncovered: Vec<Address> = Vec::new(&env);
             for addr in c.members.iter() {
-                if !r.contributed.contains(&addr) {
-                    let m = load_member(&env, circle_id, &addr);
-                    if addr == recipient {
-                        self_missed = true;
-                        continue;
-                    }
-                    if m.collateral < c.amount {
-                        uncovered.push_back(addr.clone());
-                    }
-                    unpaid.push_back(m);
+                if r.contributed.contains(&addr) {
+                    continue;
                 }
-            }
-            if self_missed {
-                let mut m = load_member(&env, circle_id, &recipient);
+                let mut m = load_member(&env, circle_id, &addr);
                 m.strikes = inc(&env, m.strikes);
-                save_member(&env, circle_id, &m);
-                let mut rep = load_rep(&env, &recipient);
+                let mut rep = load_rep(&env, &addr);
                 rep.strikes = inc(&env, rep.strikes);
-                save_rep(&env, &recipient, &rep);
-            }
-            if !uncovered.is_empty() {
-                // Record the missed payments as strikes, block payout.
-                for mut m in unpaid.iter() {
-                    m.strikes = inc(&env, m.strikes);
+                save_rep(&env, &addr, &rep);
+                if addr == recipient {
+                    // Their payment would only come back to them.
                     save_member(&env, circle_id, &m);
-                    let mut rep = load_rep(&env, &m.address);
-                    rep.strikes = inc(&env, rep.strikes);
-                    save_rep(&env, &m.address, &rep);
+                } else if m.received_payout {
+                    // Position-priced deposit always covers post-payout misses.
+                    m.collateral = sub(&env, m.collateral, c.amount);
+                    save_member(&env, circle_id, &m);
+                    r.covered.push_back(addr.clone());
+                    r.pot = add(&env, r.pot, c.amount);
+                    CollateralUsed {
+                        circle_id,
+                        member: addr.clone(),
+                        round: k,
+                        amount: c.amount,
+                        strikes: m.strikes,
+                    }
+                    .publish(&env);
+                } else {
+                    m.debt = add(&env, m.debt, c.amount);
+                    m.creditors.push_back(recipient.clone());
+                    save_member(&env, circle_id, &m);
+                    let mut rm = load_member(&env, circle_id, &recipient);
+                    rm.due_in = add(&env, rm.due_in, c.amount);
+                    save_member(&env, circle_id, &rm);
+                    r.deferred.push_back(addr.clone());
+                    Deferred {
+                        circle_id,
+                        member: addr.clone(),
+                        to: recipient.clone(),
+                        round: k,
+                        amount: c.amount,
+                        strikes: m.strikes,
+                    }
+                    .publish(&env);
                 }
-                r.uncovered = uncovered.clone();
-                c.status = Status::Defaulted;
-                save_round(&env, circle_id, &r);
-                save_circle(&env, &c);
-                CircleDefaulted {
-                    circle_id,
-                    round: c.current_round,
-                    uncovered: uncovered.len(),
-                }
-                .publish(&env);
-                return Status::Defaulted;
-            }
-            // Pass 2: consume collateral exactly once per unpaid member.
-            for mut m in unpaid.iter() {
-                // Collateral moves from "locked" to "pot"; `held` is unchanged
-                // because the tokens are already in the contract.
-                m.collateral = sub(&env, m.collateral, c.amount);
-                m.strikes = inc(&env, m.strikes);
-                save_member(&env, circle_id, &m);
-                let mut rep = load_rep(&env, &m.address);
-                rep.strikes = inc(&env, rep.strikes);
-                save_rep(&env, &m.address, &rep);
-                r.covered.push_back(m.address.clone());
-                r.pot = add(&env, r.pot, c.amount);
-                CollateralUsed {
-                    circle_id,
-                    member: m.address.clone(),
-                    round: c.current_round,
-                    amount: c.amount,
-                    strikes: m.strikes,
-                }
-                .publish(&env);
             }
         }
 
-        // Full pot verified.
-        let mut full = c.amount * n as i128;
-        if self_missed {
-            full = sub(&env, full, c.amount);
-        }
-        if r.pot != full {
-            panic_with_error!(&env, Error::NotFunded);
-        }
-        c.held = sub(&env, c.held, full);
+        // Cash for this round: everything paid in plus deposits used.
+        let cash = r.pot;
+        c.held = sub(&env, c.held, cash);
         r.paid_out = true;
         save_round(&env, circle_id, &r);
+
+        // The recipient first repays IOUs from rounds they missed. Every earlier
+        // member paid or was covered, so cash >= k payments >= their debt.
         let mut rm = load_member(&env, circle_id, &recipient);
+        let creditors = rm.creditors.clone();
+        let paid = sub(&env, cash, rm.debt);
+        rm.debt = 0;
+        rm.creditors = Vec::new(&env);
         rm.received_payout = true;
         save_member(&env, circle_id, &rm);
-        pay_out(&env, &mut c, &recipient, full);
+        for to in creditors.iter() {
+            let mut cm = load_member(&env, circle_id, &to);
+            cm.due_in = sub(&env, cm.due_in, c.amount);
+            save_member(&env, circle_id, &cm);
+            let amt = c.amount;
+            pay_out(&env, &mut c, &to, amt);
+            Repaid {
+                circle_id,
+                member: recipient.clone(),
+                to: to.clone(),
+                amount: c.amount,
+            }
+            .publish(&env);
+        }
+        pay_out(&env, &mut c, &recipient, paid);
         PaidOut {
             circle_id,
             recipient,
-            round: c.current_round,
-            amount: full,
+            round: k,
+            amount: paid,
         }
         .publish(&env);
 
@@ -691,13 +732,11 @@ impl Orbit {
         c.status
     }
 
-    /// Settle a circle and return funds. Anyone may call once it is
-    /// `Completed` or `Defaulted`; only the creator may cancel a `Forming`
-    /// circle (`caller` must be the creator in that case).
-    /// - Completed: unused collateral refunded, `circles_completed` +1 each.
-    /// - Defaulted: current-round contributions returned to payers and unused
-    ///   collateral refunded. Consumed collateral is never refunded.
-    /// - Forming: every member's collateral refunded (Cancelled).
+    /// Settle a circle and return deposits. Anyone may call once it is
+    /// `Completed`; only the creator may cancel a `Forming` circle (`caller`
+    /// must be the creator in that case).
+    /// - Completed: unused deposits refunded, `circles_completed` +1 each.
+    /// - Forming: every deposit refunded (Cancelled).
     pub fn close_circle(env: Env, circle_id: u32, caller: Address) -> Status {
         let mut c = load_circle(&env, circle_id);
         let completed = c.status == Status::Completed;
@@ -708,25 +747,8 @@ impl Orbit {
                     panic_with_error!(&env, Error::NotCreator);
                 }
             }
-            Status::Completed | Status::Defaulted => {}
+            Status::Completed => {}
             _ => panic_with_error!(&env, Error::NotClosable),
-        }
-
-        if c.status == Status::Defaulted {
-            let mut r = load_round(&env, circle_id, c.current_round).unwrap();
-            for addr in r.contributed.iter() {
-                c.held = sub(&env, c.held, c.amount);
-                r.pot = sub(&env, r.pot, c.amount);
-                let amt = c.amount;
-                pay_out(&env, &mut c, &addr, amt);
-                Refunded {
-                    circle_id,
-                    member: addr.clone(),
-                    amount: c.amount,
-                }
-                .publish(&env);
-            }
-            save_round(&env, circle_id, &r);
         }
 
         for addr in c.members.iter() {
@@ -786,6 +808,9 @@ impl Orbit {
             .first_index_of(&member)
             .unwrap_or_else(|| panic_with_error!(&env, Error::NotMember));
         c.members.remove(idx);
+        // Close the seat. Members behind move up one place and would need a
+        // bigger deposit if someone new could take a seat behind them.
+        c.max_members -= 1;
         env.storage()
             .persistent()
             .remove(&Key::Member(circle_id, member.clone()));
@@ -884,16 +909,18 @@ impl Orbit {
         if c.members.len() >= c.max_members {
             panic_with_error!(env, Error::CircleFull);
         }
+        let position = c.members.len();
         let deposit = c
             .amount
-            .checked_mul(c.deposit_rounds as i128)
+            .checked_mul((c.max_members - 1 - position) as i128)
             .unwrap_or_else(|| panic_with_error!(env, Error::Overflow));
-        token::TokenClient::new(env, &c.token).transfer(
-            member,
-            &env.current_contract_address(),
-            &deposit,
-        );
-        let position = c.members.len();
+        if deposit > 0 {
+            token::TokenClient::new(env, &c.token).transfer(
+                member,
+                &env.current_contract_address(),
+                &deposit,
+            );
+        }
         c.members.push_back(member.clone());
         c.held = add(env, c.held, deposit);
         let m = Member {
@@ -905,6 +932,9 @@ impl Orbit {
             received_payout: false,
             refunded: false,
             owed: 0,
+            debt: 0,
+            creditors: Vec::new(env),
+            due_in: 0,
         };
         save_member(env, circle_id, &m);
         let mut rep = load_rep(env, member);

@@ -46,7 +46,7 @@ function CirclePage() {
     const c = await getCircle(id);
     if (my !== reqId.current) return;
     if (!c) return setV(null);
-    const r = c.status === Status.Active || c.status === Status.Defaulted ? await getRound(id, c.current_round) : null;
+    const r = c.status === Status.Active ? await getRound(id, c.current_round) : null;
     if (my !== reqId.current) return; // a newer load superseded this one
     const view = toView(c, r, session.address);
     setV(view);
@@ -143,7 +143,10 @@ function CirclePage() {
                 </div>
                 <div className="mt-6">
                   <Note tone="clay" title="About your deposit">
-                    You'll lock {local(v.deposit)} when you join. That covers {v.depositRounds} missed {v.depositRounds === 1 ? "payment" : "payments"}. If you miss a payment, your deposit pays it for you and the miss goes on your record. If you never miss, you get it all back at the end. If someone misses with no deposit left, payouts stop and members get back what's left.{v.depositRounds < v.maxMembers - 1 && <> This orbit doesn't use full protection. If someone stops paying after their payout, a member still waiting could lose up to {local(v.amount * (v.maxMembers - 1))}, everything they paid in.</>}
+                    {v.deposit > 0
+                      ? <>You'll be number {v.members.length + 1} in line, so you lock {local(v.deposit)}. That is one payment for each round left after your payout. If you miss a payment after you're paid, your deposit covers it. If you never miss, you get it all back when the orbit closes.</>
+                      : <>You'll be last in line, so you lock nothing. You get paid after everyone else.</>}
+                    {" "}If you miss a payment before your payout, the person paid that round gets it back from your payout. A member who always pays can't lose money.{v.maxMembers - v.members.length > 1 && <> If fewer people join, your deposit shrinks when the orbit starts and the difference is returned.</>}
                   </Note>
                 </div>
                 <label className="mt-6 flex cursor-pointer items-start gap-3 text-[15px]">
@@ -151,8 +154,8 @@ function CirclePage() {
                   I understand how the deposit works.
                 </label>
                 <Button wide className="mt-6" disabled={!agree || v.members.length >= v.maxMembers} pending={busy === "join" && pending}
-                  onClick={() => act("join", "join", { circle_id: id, member: me }, `You're in. Your ${local(v.deposit)} deposit is locked.`)}>
-                  {v.members.length >= v.maxMembers ? "This orbit is full" : `Join and lock ${local(v.amount)}`}
+                  onClick={() => act("join", "join", { circle_id: id, member: me }, v.deposit > 0 ? `You're in. Your ${local(v.deposit)} deposit is locked.` : "You're in. No deposit needed.")}>
+                  {v.members.length >= v.maxMembers ? "This orbit is full" : v.deposit > 0 ? `Join and lock ${local(v.deposit)}` : "Join"}
                 </Button>
               </div>
             )}
@@ -196,25 +199,15 @@ function CirclePage() {
                   <>
                     <h2 className={H2}>The deadline has passed. {unpaid.length === 1 ? `${name(unpaid[0])} didn't pay.` : `${unpaid.length} members didn't pay.`}</h2>
                     <p className="mt-3 max-w-[56ch] leading-relaxed text-muted">
-                      Sending the payout uses {unpaid.length > 1 ? "their deposits" : "their deposit"} to cover the missing {unpaid.length > 1 ? "payments" : "payment"}, and the miss goes on {unpaid.length > 1 ? "their records" : "their record"}. If someone has no deposit left, payouts pause instead.
+                      The miss goes on {unpaid.length > 1 ? "their records" : "their record"}. Anyone already paid out has it taken from their deposit. Anyone still waiting owes it to {nameIn(v.recipient!)}, and it comes out of their own payout later. The orbit keeps going.
                     </p>
                   </>
                 )}
                 <Button wide className="mt-6" pending={busy === "payout" && pending}
-                  onClick={() => act("payout", "payout", { circle_id: id }, `Payout sent. ${nameIn(v.recipient!) === "you" ? "You" : nameIn(v.recipient!)} received ${local(v.amount * v.totalRounds)}.`)}>
-                  Send {local(v.amount * v.totalRounds)} to {nameIn(v.recipient!)}
+                  onClick={() => act("payout", "payout", { circle_id: id }, `Payout sent to ${nameIn(v.recipient!)}.`)}>
+                  Send the payout to {nameIn(v.recipient!)}
                 </Button>
                 <p className="mt-3 text-sm text-muted">Any member can do this. Nobody holds the money in between.</p>
-              </div>
-            )}
-
-            {v.status === Status.Defaulted && (
-              <div>
-                <h2 className={H2}>Payouts are paused</h2>
-                <p className="mt-3 max-w-[56ch] leading-relaxed text-muted">
-                  {v.uncovered.map(name).join(", ")} missed round {v.round + 1} and had no deposit left to cover it, so this round can't pay out. Closing the orbit gives this round's payments back to whoever paid, and returns any deposits that weren't used.
-                </p>
-                <Button wide className="mt-6" pending={busy === "close" && pending} onClick={() => act("close", "close_circle", { circle_id: id, caller: me }, "Orbit closed. Refunds sent.")}>Close and refund</Button>
               </div>
             )}
 
@@ -229,9 +222,6 @@ function CirclePage() {
             {v.status === Status.Closed && v.members.length > 0 && v.members.every((a) => info[a]?.m?.received_payout) && (
               <Note tone="forest" title="This orbit is finished">Everyone was paid out and unused deposits were returned. It counts as a completed orbit on each member's record.</Note>
             )}
-            {v.status === Status.Closed && v.members.some((a) => info[a]?.m && !info[a]?.m?.received_payout) && (
-              <Note tone="clay" title="This orbit ended early">Payouts stopped after a missed payment that no deposit could cover. That round's payments and any unused deposits were returned.</Note>
-            )}
             {(info[me]?.m?.owed ?? 0n) > 0n && (
               <Note tone="clay" title="Money waiting for you">
                 {local(fromUnits(info[me]!.m!.owed))} couldn't be sent to your account, so the orbit is holding it for you. This can happen if your account was frozen or couldn't receive USDC.
@@ -242,7 +232,16 @@ function CirclePage() {
               <Note title="This orbit was cancelled">It was cancelled before the first round. Deposits were returned.</Note>
             )}
             {v.covered.length > 0 && (
-              <Note tone="clay">{v.covered.map(name).join(" and ")} missed this round. Their deposit paid it, so the payout is still full.</Note>
+              <Note tone="clay">{v.covered.map(name).join(" and ")} missed this round. Their deposit paid it.</Note>
+            )}
+            {v.deferred.length > 0 && (
+              <Note tone="clay">{v.deferred.map(name).join(" and ")} missed this round before being paid out. They owe it to {nameIn(v.recipient!)}, and it comes out of their own payout.</Note>
+            )}
+            {(info[me]?.m?.debt ?? 0n) > 0n && (
+              <Note tone="clay" title="You missed a payment">{local(fromUnits(info[me]!.m!.debt))} will be taken from your payout and sent to the people who should have received it.</Note>
+            )}
+            {(info[me]?.m?.due_in ?? 0n) > 0n && (
+              <Note tone="forest">{local(fromUnits(info[me]!.m!.due_in))} is still owed to you from missed payments. It's sent to you automatically when the people who missed get their payout.</Note>
             )}
           </section>
         </div>
@@ -258,10 +257,10 @@ function CirclePage() {
                 const eta = active && v.deadline && i > v.round ? new Date(v.deadline.getTime() + (i - v.round) * v.roundSecs * 1000) : null;
                 const nm = name(a);
                 let state: React.ReactNode = null;
-                if (active || v.status === Status.Defaulted) {
+                if (active) {
                   state = v.paid.includes(a) ? <span className="text-forest">Paid</span>
                     : v.covered.includes(a) ? <span className="text-olive">Covered</span>
-                    : v.uncovered.includes(a) ? <span className="text-clay-deep">Missed</span>
+                    : v.deferred.includes(a) ? <span className="text-clay-deep">Missed</span>
                     : <span className="text-muted">{deadlinePassed ? "Late" : "Not yet"}</span>;
                 }
                 const turn = got ? "Paid out" : isTurn ? "Gets this round's payout" : eta ? `Payout around ${eta.toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : v.status === Status.Forming ? "Waiting to start" : "Waiting for their turn";
@@ -272,7 +271,8 @@ function CirclePage() {
                       <MemberName addr={a} label={nm} me={a === me} onSave={a === me ? undefined : (n) => setName(a, n)} />
                       <p className="text-sm text-muted">
                         <span className={isTurn ? "font-semibold text-clay-deep" : ""}>{turn}</span>
-                        {mi?.m && mi.m.collateral === 0n && !mi.m.refunded && <> · deposit used</>}
+                        {mi?.m && mi.m.collateral === 0n && !mi.m.refunded && i < v.members.length - 1 && mi.m.received_payout && <> · deposit used</>}
+                        {mi?.m && mi.m.debt > 0n && <> · owes {local(fromUnits(mi.m.debt))} from their payout</>}
                         {mi?.rep && (mi.rep.strikes > 0 || mi.rep.circles_completed > 0) && <> · past orbits: {mi.rep.circles_completed} completed, {mi.rep.strikes} missed {mi.rep.strikes === 1 ? "payment" : "payments"}</>}
                       </p>
                     </div>
@@ -291,7 +291,7 @@ function CirclePage() {
             <Section title="Terms">
               <Line k="Each payment" v={local(v.amount)} />
               <Line k="How often" v={durationLabel(v.roundSecs)} />
-              <Line k="Deposit per member" v={local(v.deposit)} />
+              {v.isMember && <Line k="Your deposit now" v={local(info[me]?.m ? fromUnits(info[me]!.m!.collateral) : v.deposit)} />}
               <Line k="Paid in" v="USDC on Stellar" />
             </Section>
           )}
