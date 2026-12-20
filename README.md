@@ -151,7 +151,7 @@ npx vercel link              # root directory: app, framework: Next.js
 npx vercel env add TREASURY_SECRET production   # and preview
 npx vercel --prod
 ```
-Set the Vercel project's root directory to `app`. The install command must run at the repo root (`cd .. && npm install`) so the `orbit-client` workspace builds.
+Set the Vercel project's root directory to `app`. `app/vercel.json` already runs the install at the repo root, so the `orbit-client` workspace builds. Note: the faucet and relay rate limits are in-memory per server instance. That's fine for a testnet demo, but use a shared store (KV/Redis) before trusting them.
 
 ## What's real, mocked, incomplete
 
