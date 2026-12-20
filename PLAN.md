@@ -42,7 +42,7 @@ Priorities: working product (30%) · innovation (25%) · market fit (25%) · cod
 6. ✅ Passkeys + sponsorship (own kit-compatible relay; see README "Decisions")
 7. ✅ Frontend
 8. ✅ Local currency (static, labelled) + on-chain history
-9. ⛔ Vercel — blocked: no `VERCEL_TOKEN` in environment
+9. ✅ Vercel — https://orbit-blue-psi.vercel.app
 10. ✅ Fresh-clone test from README (local)
 11. ✅ Polish
 

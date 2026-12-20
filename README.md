@@ -8,7 +8,7 @@ Orbit runs rotating savings circles (*ajo* and *esusu* in Nigeria, *tanda* in Me
 
 | | |
 |---|---|
-| Live app | **not deployed yet**: `VERCEL_TOKEN` was not available in the build environment ([see Deployment](#deployment)) |
+| Live app | **https://orbit-blue-psi.vercel.app** (verified: passkey sign-up, sponsored wallet deploy, faucet, `create_circle` → [`82dd7173…`](https://stellar.expert/explorer/testnet/tx/82dd717391b4873ff88071a87ebc81aa317eded9ec9e9ccd1533daf63a165c37)) |
 | Orbit contract (testnet) | [`CCJGM7YEACQID4H3GIRNLXH7DIVN5SXUTU6FBU4TUSX2CUEUZFWVNAYS`](https://stellar.expert/explorer/testnet/contract/CCJGM7YEACQID4H3GIRNLXH7DIVN5SXUTU6FBU4TUSX2CUEUZFWVNAYS) |
 | USDC (Circle testnet, SAC) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) (issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) |
 
@@ -145,7 +145,7 @@ ORBIT_CONTRACT_ID=<ID> npm run bindings   # then set NEXT_PUBLIC_ORBIT_CONTRACT_
 ```
 
 ### Deployment
-Vercel deployment is **not done**: no `VERCEL_TOKEN` was available. To deploy:
+Deployed at https://orbit-blue-psi.vercel.app (`TREASURY_SECRET` set for production and preview). To deploy your own:
 ```bash
 npx vercel link              # root directory: app, framework: Next.js
 npx vercel env add TREASURY_SECRET production   # and preview
@@ -167,7 +167,7 @@ Set the Vercel project's root directory to `app`. `app/vercel.json` already runs
 | Member names | Local only (per-device address book). Names are never written on-chain, so other members appear as short addresses until you label them |
 | Circle discovery | Scans the newest 40 circles via `get_circle`. An indexer would replace this at scale |
 | "Advanced → test key" | Browser-stored ed25519 key, pays its own testnet fees (not sponsored). Convenience for multi-account testing |
-| Vercel deployment | **Incomplete**: no token |
+| Vercel deployment | **Live & verified** at https://orbit-blue-psi.vercel.app |
 | Audits | None. smart-account-kit is unaudited integration software (per its README) |
 | Stretch: W-address slots, Blend yield, CCTP | Not started |
 
