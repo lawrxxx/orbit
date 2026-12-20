@@ -6,11 +6,11 @@ import { Button, Choices, Line, Monogram, Section } from "@/components/ui";
 import { useWallet } from "@/lib/wallet";
 import { useToast } from "@/components/Toast";
 import { getReputation, type Reputation } from "@/lib/orbit";
-import { CURRENCIES, FX_AS_OF, TERMS, type Currency } from "@/lib/fx";
+import { COUNTRIES, CURRENCIES, FX_AS_OF, SETTLEMENT, type Currency } from "@/lib/fx";
 import { config } from "@/lib/config";
 
 export default function ProfilePage() {
-  const { session, setCurrency, setTradition, logout } = useWallet();
+  const { session, setCurrency, setCountry, logout } = useWallet();
   const toast = useToast();
   const router = useRouter();
   const [rep, setRep] = useState<Reputation | null>(null);
@@ -34,8 +34,8 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <Section label="Your savings record">
-        <p className="mb-5 max-w-sm leading-relaxed text-muted">Kept on the shared ledger against your address. Every circle reads the same record, and only the circles themselves can add to it.</p>
+      <Section label="Orbit reputation">
+        <p className="mb-5 max-w-sm leading-relaxed text-muted">Kept on the shared ledger against your address. Every orbit reads the same record, and only orbits themselves can add to it.</p>
         <Record rep={rep} />
       </Section>
 
@@ -47,20 +47,21 @@ export default function ProfilePage() {
         {other && <div className="mt-5"><p className="num mb-2 text-sm text-muted">{other.addr.slice(0, 6)}…{other.addr.slice(-6)}</p><Record rep={other.rep} /></div>}
       </Section>
 
-      <Section label="Your tradition">
-        <Choices label="Savings tradition" value={session.tradition ?? "savings circle"} onChange={setTradition}
-          options={[...TERMS.map((t) => ({ value: t.term, label: t.term })), { value: "savings circle", label: "savings circle" }]} />
+      <Section label="Country">
+        <Choices label="Country" value={session.country ?? "XX"} onChange={setCountry}
+          options={COUNTRIES.map((c) => ({ value: c.code, label: c.name }))} />
       </Section>
 
       <Section label="Show amounts in">
         <Choices label="Display currency" value={session.currency} onChange={setCurrency}
           options={(Object.keys(CURRENCIES) as Currency[]).map((c) => ({ value: c, label: <span className="num">{c}</span> }))} />
         <p className="mt-4 text-sm leading-relaxed text-muted">
-          Fixed reference rates from {FX_AS_OF}, not live prices: 1 USD = {(Object.keys(CURRENCIES) as Currency[]).filter((c) => c !== "USD").map((c) => `${CURRENCIES[c].rate} ${c}`).join(" · ")}. Every payment settles in USDC.
+          Fixed reference rates from {FX_AS_OF}, not live prices: 1 USD = {(Object.keys(CURRENCIES) as Currency[]).filter((c) => c !== "USD").map((c) => `${CURRENCIES[c].rate} ${c}`).join(" · ")}. Every payment settles in {SETTLEMENT.asset}; the display currency never changes what you pay.
         </p>
       </Section>
 
       <Section label="Account">
+        <Line k="Settlement asset" v={`${SETTLEMENT.asset} · ${SETTLEMENT.network}`} />
         <Line k="Sign-in" v={session.mode === "passkey" ? "Passkey on this device" : "Test key (advanced)"} />
         <Line k="Network fees" v={session.mode === "passkey" ? "Covered by Orbit" : "Paid from test XLM"} />
         <div className="mt-6 flex flex-wrap gap-6 text-[15px]">
@@ -78,10 +79,10 @@ function Record({ rep }: { rep: Reputation | null }) {
   const n = (x?: number) => (x == null ? "—" : x);
   return (
     <div>
-      <Line k="Circles completed" v={n(rep?.circles_completed)} strong />
+      <Line k="Orbits completed" v={n(rep?.circles_completed)} strong />
       <Line k="Contributions paid on time" v={n(rep?.rounds_on_time)} />
       <Line k={<span>Missed payments <span className="text-xs text-olive">(covered by set-aside or not)</span></span>} v={<span className={rep && rep.strikes > 0 ? "text-clay-deep" : ""}>{n(rep?.strikes)}</span>} />
-      <Line k="Circles joined" v={n(rep?.circles_joined)} />
+      <Line k="Orbits joined" v={n(rep?.circles_joined)} />
     </div>
   );
 }

@@ -64,7 +64,6 @@ export default function HomePage() {
   const live = (circles ?? []).filter((c) => LIVE.includes(c.status)).sort((a, b) => priority(a, me) - priority(b, me));
   const past = (circles ?? []).filter((c) => !LIVE.includes(c.status));
   const [top, ...rest] = live;
-  const tradition = session?.tradition ?? "savings circle";
 
   return (
     <Shell>
@@ -76,10 +75,10 @@ export default function HomePage() {
 
       {circles && !top && (
         <section className="rise mt-10">
-          <h1 className="font-serif text-[2.4rem] font-medium leading-[1.05] tracking-[-0.02em] text-forest">Start your first {tradition}.</h1>
+          <h1 className="font-serif text-[2.4rem] font-medium leading-[1.05] tracking-[-0.02em] text-forest">Start your first orbit.</h1>
           <p className="mt-4 text-muted">Invite the people you already save with, or join theirs with a code.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <LinkButton href="/create">Start a {tradition}</LinkButton>
+            <LinkButton href="/create">Start an orbit</LinkButton>
             <LinkButton href="/join" tone="secondary">Join with a code</LinkButton>
           </div>
           {balance === 0 && <p className="mt-6 text-sm text-muted">You'll need test dollars first — joining sets aside one contribution. Add some below.</p>}
@@ -97,7 +96,7 @@ export default function HomePage() {
       </Section>
 
       {rest.length > 0 && (
-        <Section label="Also saving with">
+        <Section label="Your other orbits">
           <ul>
             {rest.map((c) => <CircleRow key={c.id} v={c} me={me} local={local} name={name} />)}
           </ul>
@@ -106,13 +105,13 @@ export default function HomePage() {
 
       {top && (
         <div className="mt-8 flex gap-6 text-[15px]">
-          <Link href="/create" className="text-forest underline decoration-forest/30 underline-offset-4">Start another</Link>
+          <Link href="/create" className="text-forest underline decoration-forest/30 underline-offset-4">Start an orbit</Link>
           <Link href="/join" className="text-forest underline decoration-forest/30 underline-offset-4">Join with a code</Link>
         </div>
       )}
 
       {past.length > 0 && (
-        <Section label="Finished">
+        <Section label="Completed orbits">
           <ul>{past.map((c) => <CircleRow key={c.id} v={c} me={me} local={local} name={name} />)}</ul>
         </Section>
       )}
@@ -125,7 +124,7 @@ function Lead({ v, me, local, name }: { v: CircleView; me: string; local: (n: nu
   const due = v.status === Status.Active && v.isMember && !v.iPaid && !v.deadlinePassed;
   return (
     <section className="rise mt-8">
-      <p className="eyebrow">{v.term} · {v.name}</p>
+      <p className="eyebrow">{v.name} · ORBIT-{v.id}</p>
       <div className="mt-4 grid grid-cols-[1fr_auto] items-center gap-4">
         <div>
           <h1 className="font-serif text-[2.5rem] font-medium leading-[1.02] tracking-[-0.025em] text-forest">{l.title}</h1>
@@ -136,7 +135,7 @@ function Lead({ v, me, local, name }: { v: CircleView; me: string; local: (n: nu
         </Ring>
       </div>
       <div className="mt-7 flex flex-wrap items-center gap-4">
-        <LinkButton href={`/c/${v.id}`}>{due ? `Pay ${local(v.amount)}` : v.canPayout ? "Release the pot" : v.status === Status.Completed ? "Settle & return collateral" : v.status === Status.Defaulted ? "Settle the circle" : "Open circle"}</LinkButton>
+        <LinkButton href={`/c/${v.id}`}>{due ? `Pay ${local(v.amount)}` : v.canPayout ? "Release the pot" : v.status === Status.Completed ? "Settle & return collateral" : v.status === Status.Defaulted ? "Settle the orbit" : "Open orbit"}</LinkButton>
         {due && v.deadline && <span className="text-sm text-muted">due {relDay(v.deadline)}</span>}
       </div>
     </section>
@@ -150,7 +149,7 @@ function CircleRow({ v, me, local, name }: { v: CircleView; me: string; local: (
       <Link href={`/c/${v.id}`} className="flex items-center justify-between gap-4 py-4">
         <div className="min-w-0">
           <p className="truncate font-serif text-xl text-charcoal">{v.name}</p>
-          <p className="mt-0.5 truncate text-sm text-muted"><span className="italic">{v.term}</span> · {l.title}</p>
+          <p className="mt-0.5 truncate text-sm text-muted">{l.title}</p>
         </div>
         <div className="shrink-0 text-right">
           <Money usdc={v.amount} sub={false} className="text-[15px]" />

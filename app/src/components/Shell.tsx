@@ -6,7 +6,7 @@ import { useWallet } from "@/lib/wallet";
 import { Logo } from "./Logo";
 
 const tabs = [
-  { href: "/home", label: "Circles" },
+  { href: "/home", label: "Orbits" },
   { href: "/create", label: "Start" },
   { href: "/activity", label: "Receipts" },
   { href: "/profile", label: "Record" },

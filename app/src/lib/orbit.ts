@@ -22,23 +22,23 @@ export const STATUS_LABEL: Record<number, string> = {
 
 /** Contract error codes → plain English */
 export const ERRORS: Record<number, string> = {
-  1: "That circle doesn't exist.",
-  2: "You're not a member of this circle.",
-  3: "You're already in this circle.",
-  4: "This circle is full.",
-  5: "This circle has already started.",
-  6: "This circle isn't running right now.",
-  7: "Only the person who created the circle can do that.",
+  1: "That orbit doesn't exist.",
+  2: "You're not a member of this orbit.",
+  3: "You're already in this orbit.",
+  4: "This orbit is full.",
+  5: "This orbit has already started.",
+  6: "This orbit isn't running right now.",
+  7: "Only the person who started the orbit can do that.",
   8: "You need at least 3 members to start.",
   9: "That round isn't open.",
   10: "The deadline for this round has passed.",
   11: "You've already paid this round.",
   12: "Not everyone has paid yet, and the deadline hasn't passed.",
   13: "Amount must be greater than zero.",
-  14: "Circles need 3–10 members.",
+  14: "An orbit needs 3–10 members.",
   15: "Round length is out of range.",
   16: "Please check the name and savings term.",
-  17: "This circle can't be closed yet.",
+  17: "This orbit can't be closed yet.",
   18: "Amount too large.",
 };
 

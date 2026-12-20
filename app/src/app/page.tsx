@@ -6,7 +6,7 @@ import { Logo } from "@/components/Logo";
 import { Ring } from "@/components/Ring";
 import { LinkButton } from "@/components/ui";
 import { useWallet } from "@/lib/wallet";
-import { TERMS } from "@/lib/fx";
+import { TRADITIONS } from "@/lib/fx";
 
 const STEPS = [
   { n: "01", t: "Agree the rules once.", d: "How much, how often, how many of you. Everyone sees the same terms before they join." },
@@ -31,15 +31,15 @@ export default function Landing() {
       {/* Opening */}
       <section className="grid items-center gap-10 pb-16 pt-8 md:grid-cols-[1.15fr_1fr] md:pt-16">
         <div className="rise">
-          <p className="eyebrow">Savings circles, kept honest</p>
+          <p className="eyebrow">One savings product, everywhere</p>
           <h1 className="mt-5 font-serif text-[3.2rem] font-medium leading-[0.98] tracking-[-0.03em] text-forest md:text-[4.6rem]">
-            Your people.<br /><em className="font-normal">One savings circle.</em>
+            People everywhere<br /><em className="font-normal">save together.</em>
           </h1>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-            The circle your family already runs — the same amount, every round, one person takes the pot — now across borders, with nobody left holding the cash.
+            Start an orbit with people you trust. Everyone puts in the same amount each round, and each round one member takes the pot — wherever they live, with nobody left holding the cash.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-5">
-            <LinkButton href="/onboard">Start or join a circle</LinkButton>
+            <LinkButton href="/onboard">Start or join an orbit</LinkButton>
             <span className="text-sm text-muted">Sign in with your face or fingerprint.</span>
           </div>
         </div>
@@ -48,25 +48,19 @@ export default function Landing() {
             { state: "received" }, { state: "received" }, { state: "receiving" }, { state: "paid" }, { state: "paid" }, { state: "waiting" },
           ]}>
             <p className="eyebrow">Round 3 of 6</p>
-            <p className="num mt-2 font-serif text-4xl text-forest">₦450,000</p>
-            <p className="mt-1 text-xs text-muted">to Chiamaka this Friday</p>
+            <p className="num mt-2 font-serif text-4xl text-forest">$1,200</p>
+            <p className="mt-1 text-xs text-muted">to Sam this Friday</p>
           </Ring>
-          <p className="mt-4 text-center text-xs text-olive">Illustration. Six members, ₦75,000 each.</p>
+          <p className="mt-4 text-center text-xs text-olive">Illustration. Six members, $200 each, shown in your own currency in the app.</p>
         </div>
       </section>
 
-      {/* Traditions — language, not decoration */}
-      <section className="rule py-8">
-        <p className="text-[15px] leading-loose text-muted">
-          {TERMS.map((t, i) => (
-            <span key={t.term}>
-              <span className="font-serif text-lg italic text-charcoal">{t.term}</span>
-              <span className="text-olive"> · {t.region}</span>
-              {i < TERMS.length - 1 && <span className="mx-3 text-sand-deep">/</span>}
-            </span>
-          ))}
+      {/* Where the idea comes from — background, not product vocabulary */}
+      <section className="rule grid gap-6 py-10 md:grid-cols-[1fr_1.4fr]">
+        <p className="eyebrow pt-1">Where it comes from</p>
+        <p className="text-[15px] leading-relaxed text-muted">
+          People have saved this way for centuries, under many names — {TRADITIONS.map((t) => t.term).join(", ")}. Orbit is one global product built on that shared practice: the same rules, the same record and the same experience for every member, in any country.
         </p>
-        <p className="mt-3 text-sm text-muted">Different names, the same promise. Orbit speaks the one your family uses.</p>
       </section>
 
       {/* How it works */}
@@ -84,8 +78,8 @@ export default function Landing() {
       <section className="rule grid gap-10 py-14 md:grid-cols-[1fr_1.4fr]">
         <h2 className="font-serif text-[2.2rem] font-medium leading-tight tracking-[-0.02em] text-forest">What happens when someone doesn't pay.</h2>
         <div className="space-y-6 text-[17px] leading-relaxed">
-          <p>Everyone sets aside one contribution when they join. If a payment is missed, that money covers it, and the missed payment is written to the member's record — a record every future circle can read.</p>
-          <p className="text-muted">It covers one missed round per person, not unlimited ones. If someone misses twice, the circle pauses and everyone can take back what's theirs. We'd rather tell you that now.</p>
+          <p>Everyone sets aside one contribution when they join. If a payment is missed, that money covers it, and the missed payment is written to the member's record — a record every future orbit can read.</p>
+          <p className="text-muted">It covers one missed round per person, not unlimited ones. If someone misses twice, the orbit pauses and everyone can take back what's theirs. We'd rather tell you that now.</p>
           <p className="text-muted">You never need a crypto wallet or to buy anything to pay network fees. Amounts show in your own currency; the money itself is held in digital dollars (USDC).</p>
         </div>
       </section>

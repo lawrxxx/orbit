@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { Button, Choices, Note } from "@/components/ui";
 import { useWallet } from "@/lib/wallet";
-import { CURRENCIES, TERMS, type Currency } from "@/lib/fx";
+import { COUNTRIES, CURRENCIES, SETTLEMENT, type Currency } from "@/lib/fx";
 import { useToast } from "@/components/Toast";
 import { explainError } from "@/lib/orbit";
 
@@ -18,8 +18,8 @@ function Onboard() {
   const signin = sp.get("mode") === "signin";
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
-  const [tradition, setTradition] = useState("ajo");
-  const [currency, setCurrency] = useState<Currency>("NGN");
+  const [country, setCountry] = useState("XX");
+  const [currency, setCurrency] = useState<Currency>("USD");
   const [advanced, setAdvanced] = useState(false);
 
   async function run(fn: () => Promise<void>) {
@@ -49,7 +49,7 @@ function Onboard() {
         <div key={step} className="rise pt-10">
           {step === 0 && (
             <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) setStep(1); }}>
-              <h1 className="font-serif text-[2.4rem] font-medium leading-tight tracking-[-0.02em] text-forest">What should your circle call you?</h1>
+              <h1 className="font-serif text-[2.4rem] font-medium leading-tight tracking-[-0.02em] text-forest">What should your orbit call you?</h1>
               <input id="name" autoFocus className="field mt-10" placeholder="Your first name" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} />
               <p className="mt-3 text-sm text-muted">Only shown on your device. It is never written to the ledger.</p>
               <Button wide className="mt-10" disabled={!name.trim()}>Continue</Button>
@@ -57,11 +57,11 @@ function Onboard() {
           )}
           {step === 1 && (
             <div>
-              <h1 className="font-serif text-[2.4rem] font-medium leading-tight tracking-[-0.02em] text-forest">What does your family call it?</h1>
-              <p className="mt-3 text-muted">Orbit will use your word for it.</p>
+              <h1 className="font-serif text-[2.4rem] font-medium leading-tight tracking-[-0.02em] text-forest">Where are you saving from?</h1>
+              <p className="mt-3 text-muted">Orbit works the same everywhere. This only sets which currency we show first.</p>
               <div className="mt-8">
-                <Choices label="Savings tradition" value={tradition} onChange={setTradition}
-                  options={[...TERMS.map((t) => ({ value: t.term, label: t.term })), { value: "savings circle", label: "just “savings circle”" }]} />
+                <Choices label="Country" value={country} onChange={(c) => { setCountry(c); setCurrency(COUNTRIES.find((x) => x.code === c)!.currency); }}
+                  options={COUNTRIES.map((c) => ({ value: c.code, label: c.name }))} />
               </div>
               <Button wide className="mt-10" onClick={() => setStep(2)}>Continue</Button>
             </div>
@@ -73,8 +73,8 @@ function Onboard() {
                 <Choices label="Display currency" value={currency} onChange={setCurrency}
                   options={(Object.keys(CURRENCIES) as Currency[]).map((c) => ({ value: c, label: <span><span className="num font-semibold">{c}</span> <span className="opacity-70">{CURRENCIES[c].symbol}</span></span> }))} />
               </div>
-              <div className="mt-8"><Note>Your {tradition} saves in digital dollars (USDC). Local amounts are an estimate using fixed reference rates, not live prices.</Note></div>
-              <Button wide className="mt-10" pending={busy} disabled={!name.trim()} onClick={() => run(() => createPasskey(name.trim(), currency, tradition))}>Create passkey</Button>
+              <div className="mt-8"><Note title={`Settles in ${SETTLEMENT.asset}`}>Every orbit holds and pays out digital dollars ({SETTLEMENT.asset}) on {SETTLEMENT.network}. Your display currency is an estimate at fixed reference rates, not a live price.</Note></div>
+              <Button wide className="mt-10" pending={busy} disabled={!name.trim()} onClick={() => run(() => createPasskey(name.trim(), currency, country))}>Create passkey</Button>
               <p className="mt-4 text-center text-sm text-muted">Your phone will ask for your face or fingerprint. Network fees are covered for you.</p>
             </div>
           )}
@@ -87,7 +87,7 @@ function Onboard() {
               <div className="mt-4 space-y-4">
                 <Note title="Test key, no passkey">A throwaway testnet key kept in this browser. It pays its own test-network fees. Useful for trying Orbit as several people in different browser profiles.</Note>
                 <input className="field" placeholder="Display name" value={name} onChange={(e) => setName(e.target.value)} />
-                <Button tone="secondary" wide pending={busy} disabled={!name.trim()} onClick={() => run(() => createTestKey(name.trim(), currency, tradition))}>Create test key account</Button>
+                <Button tone="secondary" wide pending={busy} disabled={!name.trim()} onClick={() => run(() => createTestKey(name.trim(), currency, country))}>Create test key account</Button>
               </div>
             )}
           </div>

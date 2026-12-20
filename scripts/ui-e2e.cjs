@@ -71,8 +71,8 @@ let PAGES=[];
     await act(p, 'Join & set aside', "You're in");
   }
   await ada.goto(url);
-  await ada.waitForSelector('button:has-text("Start circle"):not([disabled])', { timeout: 60000 });
-  await act(ada, 'Start circle', 'Circle started');
+  await ada.waitForSelector('button:has-text("Start orbit"):not([disabled])', { timeout: 60000 });
+  await act(ada, 'Start orbit', 'Orbit started');
   // Round 1: ada and lupe pay, raj misses
   await act(ada, 'Pay ', 'Paid.');
   await lupe.goto(url); await lupe.waitForSelector('button:has-text("Pay ")', { timeout: 60000 });

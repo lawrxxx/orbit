@@ -1,6 +1,6 @@
 // The Orbit ring: one arc per member around a shared centre.
 // Arcs fill as members contribute; the current recipient is marked in clay;
-// members who already received are drawn solid. Driven only by real circle state.
+// members who already received are drawn solid. Driven only by real orbit state.
 export type RingSeat = { state: "received" | "receiving" | "paid" | "covered" | "missed" | "waiting" | "open"; label?: string; me?: boolean };
 
 export function Ring({ seats, size = 280, children, showLabels = true, turning = false }: { seats: RingSeat[]; size?: number; children?: React.ReactNode; showLabels?: boolean; turning?: boolean }) {

@@ -76,7 +76,7 @@ function CirclePage() {
   }
 
   if (v === undefined) return <Shell back="/home"><div className="mx-auto mt-16 size-64 animate-pulse rounded-full bg-sand/70" /></Shell>;
-  if (v === null) return <Shell back="/home"><p className="mt-10 text-muted">There's no circle ORBIT-{id}.</p></Shell>;
+  if (v === null) return <Shell back="/home"><p className="mt-10 text-muted">There's no orbit ORBIT-{id}.</p></Shell>;
 
   const me = session!.address;
   const invite = typeof window !== "undefined" ? `${window.location.origin}/c/${id}` : "";
@@ -92,7 +92,7 @@ function CirclePage() {
     <Shell back="/home">
       {/* Title */}
       <header className="mt-4">
-        <p className="eyebrow">{v.term} · ORBIT-{id}</p>
+        <p className="eyebrow">ORBIT-{id}</p>
         <h1 className="mt-2 font-serif text-[2.4rem] font-medium leading-[1.02] tracking-[-0.025em] text-forest">{v.name}</h1>
         <p className="mt-2 text-muted">
           {v.status === Status.Forming ? `${v.members.length} of ${v.maxMembers} joined` : STATUS_LABEL[v.status]} · {local(v.amount)} {durationLabel(v.roundSecs)}
@@ -136,7 +136,7 @@ function CirclePage() {
             </div>
             <div className="mt-6">
               <Note tone="clay">
-                If you miss a deadline, the amount you set aside covers your share and the missed payment is recorded on your Orbit record. Unused, it's returned at the end; used, it isn't. It covers one missed round — if someone misses twice, payouts pause and the circle can be settled with refunds of what's left.
+                If you miss a deadline, the amount you set aside covers your share and the missed payment is recorded on your Orbit record. Unused, it's returned at the end; used, it isn't. It covers one missed round — if someone misses twice, payouts pause and the orbit can be settled with refunds of what's left.
               </Note>
             </div>
             <label className="mt-6 flex items-start gap-3 text-[15px]">
@@ -145,18 +145,18 @@ function CirclePage() {
             </label>
             <Button wide className="mt-6" disabled={!agree || v.members.length >= v.maxMembers} pending={busy === "join" && pending}
               onClick={() => act("join", "join", { circle_id: id, member: me }, `You're in. ${local(v.amount)} is set aside.`)}>
-              {v.members.length >= v.maxMembers ? "This circle is full" : `Join & set aside ${local(v.amount)}`}
+              {v.members.length >= v.maxMembers ? "This orbit is full" : `Join & set aside ${local(v.amount)}`}
             </Button>
           </div>
         )}
 
         {v.status === Status.Forming && v.isMember && (
           <div>
-            <p className="text-[17px] leading-relaxed">{isCreator ? `Invite your people. Once at least three have joined, you can start — the order they join is the order they receive.` : "You're in. The circle starts when its creator says go."}</p>
+            <p className="text-[17px] leading-relaxed">{isCreator ? `Invite your people. Once at least three have joined, you can start — the order they join is the order they receive.` : "You're in. The orbit starts when its creator says go."}</p>
             <Invite invite={invite} id={id} highlight={!!sp.get("created")} />
             {isCreator && (
               <div className="mt-6 flex flex-wrap items-center gap-5">
-                <Button disabled={v.members.length < 3} pending={busy === "start" && "Starting…"} onClick={() => act("start", "start", { circle_id: id, caller: me }, "Circle started. Round 1 is open.")}>Start circle</Button>
+                <Button disabled={v.members.length < 3} pending={busy === "start" && "Starting…"} onClick={() => act("start", "start", { circle_id: id, caller: me }, "Orbit started. Round 1 is open.")}>Start orbit</Button>
                 <Button tone="quiet" disabled={!!busy} onClick={() => act("cancel", "close_circle", { circle_id: id, caller: me }, "Cancelled. Everything set aside was returned.")}>{busy === "cancel" ? "Cancelling…" : "Cancel circle"}</Button>
               </div>
             )}
@@ -183,11 +183,11 @@ function CirclePage() {
               <>
                 <h2 className={H2}>The deadline passed. {unpaid.length === 1 ? `${name(unpaid[0])} didn't pay.` : `${unpaid.length} members didn't pay.`}</h2>
                 <p className="mt-3 leading-relaxed text-muted">
-                  Releasing the pot uses what {unpaid.map(nameIn).join(", ")} set aside to cover {unpaid.length > 1 ? "their payments" : "the payment"}, and records the miss. If anyone has nothing left set aside, the circle pauses instead.
+                  Releasing the pot uses what {unpaid.map(nameIn).join(", ")} set aside to cover {unpaid.length > 1 ? "their payments" : "the payment"}, and records the miss. If anyone has nothing left set aside, the orbit pauses instead.
                 </p>
               </>
             )}
-            <p className="mt-2 text-sm text-olive">Anyone in the circle can do this — there's no treasurer.</p>
+            <p className="mt-2 text-sm text-olive">Any orbit member can do this — there's no treasurer.</p>
             <Button wide className="mt-6" pending={busy === "payout" && pending}
               onClick={() => act("payout", "payout", { circle_id: id }, `Pot released to ${nameIn(v.recipient!)}.`)}>
               Release {local(v.amount * v.totalRounds)} to {nameIn(v.recipient!)}
@@ -208,7 +208,7 @@ function CirclePage() {
         {v.status === Status.Completed && (
           <div>
             <h2 className={H2}>Everyone has had their turn.</h2>
-            <p className="mt-3 text-muted">Settle the {v.term} to return what's still set aside and add a completed circle to everyone's record.</p>
+            <p className="mt-3 text-muted">Settle the orbit to return what's still set aside and add a completed orbit to everyone's record.</p>
             <Button wide className="mt-6" pending={busy === "close" && pending} onClick={() => act("close", "close_circle", { circle_id: id, caller: me }, "Settled. Collateral returned to everyone.")}>Finish & return collateral</Button>
           </div>
         )}
@@ -307,7 +307,7 @@ function MemberName({ addr, label, onSave }: { addr: string; label: string; onSa
 function Invite({ invite, id, highlight }: { invite: string; id: number; highlight?: boolean }) {
   const toast = useToast();
   const share = async () => {
-    const text = `Join our savings circle on Orbit (code ORBIT-${id}): ${invite}`;
+    const text = `Join our orbit (code ORBIT-${id}): ${invite}`;
     if (navigator.share) {
       try { await navigator.share({ text, url: invite }); return; } catch {}
     }

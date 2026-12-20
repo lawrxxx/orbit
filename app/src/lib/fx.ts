@@ -29,7 +29,24 @@ export function formatUsdc(usdc: number): string {
   return `${usdc.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} USDC`;
 }
 
-export const TERMS = [
+/** Where a member saves from. Sets a sensible default display currency; it never changes the product. */
+export const COUNTRIES: { code: string; name: string; currency: Currency }[] = [
+  { code: "NG", name: "Nigeria", currency: "NGN" },
+  { code: "MX", name: "Mexico", currency: "MXN" },
+  { code: "IN", name: "India", currency: "INR" },
+  { code: "PH", name: "Philippines", currency: "PHP" },
+  { code: "GB", name: "United Kingdom", currency: "GBP" },
+  { code: "US", name: "United States", currency: "USD" },
+  { code: "EU", name: "Eurozone", currency: "EUR" },
+  { code: "XX", name: "Somewhere else", currency: "USD" },
+];
+export const countryName = (code?: string) => COUNTRIES.find((c) => c.code === code)?.name;
+
+/** The settlement asset, shown apart from the display currency. */
+export const SETTLEMENT = { asset: "USDC", network: "Stellar testnet" };
+
+/** Names the same practice goes by. Background for the story on the landing page only, never product vocabulary. */
+export const TRADITIONS = [
   { term: "ajo", region: "Nigeria" },
   { term: "esusu", region: "Nigeria" },
   { term: "tanda", region: "Mexico" },

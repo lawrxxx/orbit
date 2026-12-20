@@ -7,7 +7,7 @@ import { useWallet } from "@/lib/wallet";
 import { useToast } from "@/components/Toast";
 import { explainError, getCircleCount, readClient } from "@/lib/orbit";
 import { toUnits } from "@/lib/config";
-import { TERMS, formatLocal, formatUsdc } from "@/lib/fx";
+import { formatLocal, formatUsdc } from "@/lib/fx";
 import { durationLabel } from "@/lib/view";
 
 const RHYTHMS = [
@@ -26,7 +26,6 @@ export default function CreatePage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
-  const [term, setTerm] = useState(session?.tradition && session.tradition !== "savings circle" ? session.tradition : "ajo");
   const [amount, setAmount] = useState("10");
   const [members, setMembers] = useState(4);
   const [secs, setSecs] = useState(604800);
@@ -41,16 +40,16 @@ export default function CreatePage() {
     try {
       const before = await getCircleCount();
       const { hash } = await invoke("create_circle", {
-        creator: session.address, name: name.trim(), term, amount: toUnits(amt), max_members: members, round_secs: BigInt(secs),
+        creator: session.address, name: name.trim(), term: "orbit", amount: toUnits(amt), max_members: members, round_secs: BigInt(secs),
       });
-      // Find the confirmed circle on-chain (ids are sequential).
+      // Find the confirmed orbit on-chain (ids are sequential).
       const after = await getCircleCount();
       let id = after;
       for (let i = after; i > before; i--) {
         const c = (await readClient().get_circle({ circle_id: i })).result;
         if (c.creator === session.address) { id = i; break; }
       }
-      toast({ kind: "ok", text: `Your ${term} is open. You're first in line — now invite your people.`, hash });
+      toast({ kind: "ok", text: `Your orbit is open. You're first in line — now invite your people.`, hash });
       router.push(`/c/${id}?created=1`);
     } catch (e) {
       toast({ kind: "err", text: explainError(e) });
@@ -68,10 +67,8 @@ export default function CreatePage() {
       <div key={step} className="rise mt-10">
         {step === 0 && (
           <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) setStep(1); }}>
-            <h1 className={H}>Name your circle.</h1>
+            <h1 className={H}>Name your orbit.</h1>
             <input id="cname" autoFocus className="field mt-8" placeholder="e.g. Okafor family" value={name} maxLength={48} onChange={(e) => setName(e.target.value)} />
-            <p className="eyebrow mt-10 mb-3">What you call it</p>
-            <Choices label="Savings term" value={term} onChange={setTerm} options={TERMS.map((t) => ({ value: t.term, label: t.term }))} />
             <Button wide className="mt-12" disabled={!name.trim()}>Continue</Button>
           </form>
         )}
@@ -85,7 +82,7 @@ export default function CreatePage() {
             </div>
             {cur !== "USD" && amt > 0 && <p className="num mt-2 text-sm text-muted">about {L(amt)} at a fixed reference rate</p>}
 
-            <p className="eyebrow mt-10 mb-3">People in the circle</p>
+            <p className="eyebrow mt-10 mb-3">Orbit members</p>
             <div className="flex items-center gap-5">
               <input type="range" min={3} max={10} value={members} onChange={(e) => setMembers(Number(e.target.value))} className="flex-1 accent-[#183d32]" aria-label="Members" />
               <span className="num w-8 text-right font-serif text-2xl text-forest">{members}</span>

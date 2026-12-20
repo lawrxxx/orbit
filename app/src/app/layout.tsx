@@ -7,9 +7,9 @@ const sans = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"]
 const serif = Newsreader({ variable: "--font-newsreader", subsets: ["latin"], style: ["normal", "italic"], weight: ["400", "500", "600"] });
 
 export const metadata: Metadata = {
-  title: "Orbit — your people. one savings circle.",
+  title: "Orbit — people everywhere save together.",
   description:
-    "The savings circle your family already runs — ajo, tanda, chit fund, susu — kept honest by a shared ledger, across borders.",
+    "Orbit is a global savings product: a group puts in the same amount each round and one member takes the pot, kept honest by a shared ledger.",
 };
 
 export const viewport: Viewport = { themeColor: "#f6f3ea", width: "device-width", initialScale: 1 };

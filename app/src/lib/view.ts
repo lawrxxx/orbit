@@ -106,9 +106,9 @@ export function seatsFor(v: CircleView, me?: string, received?: (a: string) => b
   return seats;
 }
 
-/** Dashboard lead for one circle: a sentence, then a supporting line. Uses the circle's own term. */
+/** Dashboard lead for one orbit: a sentence, then a supporting line. */
 export function lead(v: CircleView, local: (n: number) => string, me?: string, name = (a: string) => a): { title: string; detail: string } {
-  const term = v.term;
+  const term = "orbit";
   const when = v.deadline ? relDay(v.deadline) : "";
   const on = when.startsWith("in ") || when.endsWith("ago") ? when : `on ${when}`;
   switch (v.status) {

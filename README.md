@@ -1,8 +1,8 @@
-# Orbit — your people. one savings circle.
+# Orbit — people everywhere save together.
 
-**The savings circle your family already runs, now trustless and cross-border.**
+**One global savings product: start an orbit, everyone puts in each round, one member takes the pot. Trustless and cross-border.**
 
-Orbit runs rotating savings circles (*ajo* and *esusu* in Nigeria, *tanda* in Mexico, *chit fund* in India, *hui* in China, *paluwagan* in the Philippines, *susu* in the Caribbean, *tontine* in West and Central Africa) on Stellar. Members sign in with a **passkey** (Face ID or fingerprint). They never hold XLM, and they see amounts in their **own currency**. A Soroban contract holds the pot, enforces the order, and records who paid.
+Orbit is one product for everyone, everywhere. It is inspired by rotating savings circles, which people know by many names (*ajo* and *esusu* in Nigeria, *tanda* in Mexico, *chit fund* in India, *hui* in China, *paluwagan* in the Philippines, *susu* in the Caribbean, *tontine* in West and Central Africa) on Stellar. Members sign in with a **passkey** (Face ID or fingerprint). They never hold XLM, and they see amounts in their **own currency**. A Soroban contract holds the pot, enforces the order, and records who paid.
 
 > Stellar **testnet** only. Test USDC, not real money.
 
