@@ -1,0 +1,22 @@
+{
+  "name": "orbit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Orbit — trustless, cross-border rotating savings circles on Stellar",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "contract:test": "cd contracts && cargo test",
+    "contract:build": "cd contracts && stellar contract build",
+    "bindings": "stellar contract bindings typescript --network testnet --contract-id $ORBIT_CONTRACT_ID --output-dir packages/orbit-client --overwrite",
+    "e2e": "tsx scripts/e2e.ts",
+    "fund": "tsx scripts/fund-treasury.ts",
+    "dev": "npm run dev -w app",
+    "build": "npm run build -w app",
+    "test": "npm run contract:test && npm run test -w app"
+  },
+  "devDependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "tsx": "^4.19.0",
+    "dotenv": "^16.4.5"
+  }
+}
