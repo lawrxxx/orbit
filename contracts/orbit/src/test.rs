@@ -25,6 +25,8 @@ fn setup(n: usize) -> T {
     env.ledger().set_timestamp(1_000_000);
     let issuer = Address::generate(&env);
     let sac = env.register_stellar_asset_contract_v2(issuer);
+    // Real USDC's issuer can freeze accounts; model that so transfer failures are testable.
+    sac.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
     let admin = StellarAssetClient::new(&env, &sac.address());
     let token = TokenClient::new(&env, &sac.address());
     let id = env.register(Orbit, (sac.address(),));
@@ -55,6 +57,7 @@ fn active(t: &T, n: usize) -> u32 {
         &s(&t.env, "ajo"),
         &AMT,
         &(n as u32),
+        &1,
         &ROUND,
     );
     for u in &t.users[1..n] {
@@ -255,6 +258,7 @@ fn membership_rules() {
         &s(&t.env, "tanda"),
         &AMT,
         &3,
+        &1,
         &ROUND,
     );
     assert_eq!(
@@ -291,27 +295,27 @@ fn invalid_params() {
     let e = &t.env;
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &0, &3, &ROUND)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &0, &3, &1, &ROUND)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &2, &ROUND)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &2, &1, &ROUND)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &11, &ROUND)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &11, &1, &ROUND)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &3, &10)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &AMT, &3, &1, &10)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, ""), &s(e, "ajo"), &AMT, &3, &ROUND)
+        .try_create_circle(u, &s(e, ""), &s(e, "ajo"), &AMT, &3, &1, &ROUND)
         .is_err());
     assert!(t
         .orbit
-        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &i128::MAX, &3, &ROUND)
+        .try_create_circle(u, &s(e, "x"), &s(e, "ajo"), &i128::MAX, &3, &1, &ROUND)
         .is_err());
 }
 
@@ -324,6 +328,7 @@ fn cancel_forming_refunds_collateral() {
         &s(&t.env, "hui"),
         &AMT,
         &5,
+        &1,
         &ROUND,
     );
     t.orbit.join(&id, &t.users[1]);
@@ -401,6 +406,7 @@ fn circles_are_isolated_and_reputation_shared() {
         &s(&t.env, "chit fund"),
         &(AMT * 2),
         &3,
+        &1,
         &ROUND,
     );
     t.orbit.join(&b, &t.users[2]);

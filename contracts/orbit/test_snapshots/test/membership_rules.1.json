@@ -161,6 +161,9 @@
                   "u32": 3
                 },
                 {
+                  "u32": 1
+                },
+                {
                   "u64": "604800"
                 }
               ]
@@ -325,7 +328,7 @@
               "seq_num": "0",
               "num_sub_entries": 0,
               "inflation_dest": null,
-              "flags": 0,
+              "flags": 2,
               "home_domain": "",
               "thresholds": "01010101",
               "signers": [],
@@ -510,6 +513,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "deposit_rounds"
+                    },
+                    "val": {
+                      "u32": 1
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "held"
                     },
                     "val": {
@@ -647,6 +658,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "owed"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "position"
                     },
                     "val": {
@@ -734,6 +753,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "owed"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "position"
                     },
                     "val": {
@@ -817,6 +844,14 @@
                     },
                     "val": {
                       "i128": "100000000"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "owed"
+                    },
+                    "val": {
+                      "i128": "0"
                     }
                   },
                   {
