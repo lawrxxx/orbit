@@ -25,3 +25,13 @@ npm run contract:build      # stellar contract build
 npm run e2e                 # real testnet flow with G-accounts (~2 min)
 npm run build && npm start -w app
 ```
+
+## Design
+Read `DESIGN.md` before touching UI. In short:
+- Use the existing palette and tokens only (`globals.css`). No new colours, gradients, glows, or dark mode.
+- Fonts: Source Serif 4 for headings and key figures, Public Sans for UI. Apply `num` to every figure.
+- Labels are sentence case (`t-label`). No uppercase eyebrows, badges, pills, or decorative icons.
+- Use primitives from `components/ui.tsx`: Button (6px radius), Options (the only selected state), Section, Line, Note. Don't add a component for a one-off.
+- Containers: `narrow` for forms, `wide` for dashboard/detail. Navigation is the bottom bar on mobile and inline in the header from `md` up.
+- The ring appears only on orbit detail and the labelled landing illustration.
+- Check mobile (390px) and desktop (1366px) screenshots after each UI change, then run `npm run ui-e2e`.

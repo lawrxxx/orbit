@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* Orbit design tokens.
-   Ivory ground, forest as the brand voice, clay/olive as rare accents. */
+/* Orbit design tokens — see /DESIGN.md. Ivory ground, forest voice, clay only for attention. */
 @theme {
   --color-ivory: #f6f3ea;
+  --color-wash: #eee8da;
   --color-sand: #e7e0d2;
   --color-sand-deep: #d8cfbd;
   --color-forest: #183d32;
@@ -13,11 +13,11 @@
   --color-muted: #6b6e64;
   --color-clay: #c98264;
   --color-clay-deep: #9c5a3f;
-  --color-clay-wash: #f1e3d9;
 
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui;
-  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-public), ui-sans-serif, system-ui;
+  --font-serif: var(--font-source-serif), Georgia, serif;
 
+  --radius-control: 6px;
   --ease-calm: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
@@ -26,29 +26,43 @@ body {
   background: var(--color-ivory);
   color: var(--color-charcoal);
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 ::selection { background: var(--color-sand-deep); }
+@layer base {
+  :focus-visible { outline: 2px solid var(--color-forest); outline-offset: 2px; }
+  input:focus-visible, select:focus-visible { outline: none; }
+}
 
-/* Figures: tabular, slightly tight */
-@utility num {
+@utility num { font-variant-numeric: tabular-nums lining-nums; }
+
+/* Type roles */
+@utility t-display {
+  @apply font-serif text-[3.25rem] font-medium leading-[0.98] tracking-[-0.03em] text-forest text-balance md:text-[4.75rem];
+}
+@utility t-title {
+  @apply font-serif text-[2.25rem] font-medium leading-[1.04] tracking-[-0.025em] text-forest text-balance md:text-[2.75rem];
+}
+@utility t-section {
+  @apply font-serif text-[1.375rem] font-medium leading-[1.2] tracking-[-0.01em] text-forest;
+}
+@utility t-figure {
+  @apply font-serif text-[2rem] leading-none text-charcoal;
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.01em;
 }
-/* Small editorial label above a section */
-@utility eyebrow {
-  @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-olive;
+@utility t-label {
+  @apply text-[13px] font-medium leading-snug text-muted;
 }
-@utility rule {
-  @apply border-t border-sand-deep;
-}
+
 @utility field {
-  @apply w-full border-0 border-b border-sand-deep bg-transparent px-0 py-3 text-lg text-charcoal outline-none placeholder:text-olive/70 focus:border-forest transition-colors;
+  @apply w-full rounded-none border-0 border-b border-sand-deep bg-transparent px-0 py-2.5 text-lg text-charcoal outline-none transition-colors placeholder:text-olive focus:border-forest focus-visible:outline-none;
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise 420ms var(--ease-calm) both; }
+.rise { animation: rise 380ms var(--ease-calm) both; }
 @keyframes slow-turn { to { transform: rotate(360deg); } }
 .slow-turn { animation: slow-turn 120s linear infinite; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .rise, .slow-turn { animation: none; } }

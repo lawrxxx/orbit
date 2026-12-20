@@ -28,8 +28,9 @@ export default function ActivityPage() {
 
   return (
     <Shell>
-      <h1 className="mt-6 font-serif text-[2.4rem] font-medium tracking-[-0.025em] text-forest">Receipts</h1>
-      <p className="mt-2 max-w-sm text-muted">Every line is a confirmed transaction on the Stellar test network. Tap one to see the public record.</p>
+      <div className="max-w-[46rem]">
+      <h1 className="t-title mt-4">Receipts</h1>
+      <p className="mt-3 max-w-[52ch] text-muted">Every line is a confirmed transaction on the Stellar test network. Tap one to see the public record.</p>
 
       {err && <p className="mt-10 text-clay-deep">We couldn't read the ledger just now. Try again in a moment.</p>}
       {!items && !err && <p className="mt-10 text-muted">Reading the ledger…</p>}
@@ -37,19 +38,21 @@ export default function ActivityPage() {
 
       {[...byDay.entries()].map(([day, list]) => (
         <section key={day} className="mt-10">
-          <h2 className="eyebrow border-b border-sand-deep pb-2">{day}</h2>
+          <h2 className="border-b border-sand-deep pb-2 text-[15px] font-semibold text-charcoal">{day}</h2>
           <ul>
             {list.map((h, i) => (
               <li key={h.hash + i} className="border-b border-sand last:border-0">
-                <a href={config.explorerTx(h.hash)} target="_blank" rel="noreferrer" className="flex items-baseline justify-between gap-4 py-3.5">
-                  <span className="text-[15px]">{describe(h, name, local)}<span className="ml-2 text-xs text-olive">ORBIT-{h.circleId}</span></span>
-                  <span className="num shrink-0 text-xs text-olive">{new Date(h.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} ↗</span>
+                <a href={config.explorerTx(h.hash)} target="_blank" rel="noreferrer" className="group grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 py-3.5 sm:grid-cols-[5rem_minmax(0,1fr)_auto]">
+                  <time className="num pt-0.5 text-[13px] text-olive">{new Date(h.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>
+                  <span className="text-[15px] group-hover:underline group-hover:decoration-forest/30 group-hover:underline-offset-4">{describe(h, name, local)}</span>
+                  <span className="num col-start-2 text-[13px] text-olive sm:col-start-3">ORBIT-{h.circleId}</span>
                 </a>
               </li>
             ))}
           </ul>
         </section>
       ))}
+      </div>
     </Shell>
   );
 }

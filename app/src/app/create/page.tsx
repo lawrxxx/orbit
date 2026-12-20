@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Shell } from "@/components/Shell";
-import { Button, Choices, Line, Note } from "@/components/ui";
+import { Button, Line, Note, Options } from "@/components/ui";
 import { useWallet } from "@/lib/wallet";
 import { useToast } from "@/components/Toast";
 import { explainError, getCircleCount, readClient } from "@/lib/orbit";
@@ -18,7 +18,8 @@ const RHYTHMS = [
   { label: "2 min (demo)", secs: 120 },
   { label: "5 min (demo)", secs: 300 },
 ];
-const H = "font-serif text-[2.2rem] font-medium leading-[1.08] tracking-[-0.02em] text-forest";
+const H = "t-title";
+const STEPS = ["Name", "Amount & rhythm", "Review"];
 
 export default function CreatePage() {
   const { session, invoke } = useWallet();
@@ -59,38 +60,46 @@ export default function CreatePage() {
   }
 
   return (
-    <Shell back={step ? undefined : "/home"}>
-      <div className="mt-4 flex items-center gap-2" aria-label={`Step ${step + 1} of 3`}>
-        {[0, 1, 2].map((i) => <span key={i} className={`h-[3px] flex-1 rounded-full ${i <= step ? "bg-forest" : "bg-sand-deep"}`} />)}
-      </div>
+    <Shell back={step ? undefined : "/home"} width="narrow">
+      <ol className="mt-4 flex gap-5 text-[13px]" aria-label={`Step ${step + 1} of 3`}>
+        {STEPS.map((t, i) => (
+          <li key={t} aria-current={i === step ? "step" : undefined} className={i === step ? "font-semibold text-forest" : i < step ? "text-muted" : "text-olive"}>
+            <span className="num">{i + 1}</span> {t}
+          </li>
+        ))}
+      </ol>
 
-      <div key={step} className="rise mt-10">
+      <div key={step} className="rise mt-8">
         {step === 0 && (
           <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) setStep(1); }}>
             <h1 className={H}>Name your orbit.</h1>
-            <input id="cname" autoFocus className="field mt-8" placeholder="e.g. Okafor family" value={name} maxLength={48} onChange={(e) => setName(e.target.value)} />
-            <Button wide className="mt-12" disabled={!name.trim()}>Continue</Button>
+            <p className="mt-3 text-muted">Members see this name when you invite them.</p>
+            <label className="mt-10 block" htmlFor="cname"><span className="t-label">Orbit name</span></label>
+            <input id="cname" autoFocus className="field" placeholder="e.g. Family savings" value={name} maxLength={48} onChange={(e) => setName(e.target.value)} />
+            <Button wide className="mt-10" disabled={!name.trim()}>Continue</Button>
           </form>
         )}
 
         {step === 1 && (
           <div>
             <h1 className={H}>How much, how often?</h1>
-            <label className="eyebrow mt-8 block" htmlFor="amt">Each person puts in (USDC)</label>
-            <div className="flex items-baseline gap-3">
-              <input id="amt" className="field num font-serif text-[2.4rem]" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
+            <label className="mt-10 block" htmlFor="amt"><span className="t-label">Each member puts in</span></label>
+            <div className="flex items-baseline border-b border-sand-deep focus-within:border-forest">
+              <input id="amt" className="num w-full bg-transparent py-2 font-serif text-[2.5rem] leading-none text-charcoal outline-none" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
+              <span className="text-olive">USDC</span>
             </div>
-            {cur !== "USD" && amt > 0 && <p className="num mt-2 text-sm text-muted">about {L(amt)} at a fixed reference rate</p>}
+            <p className="num mt-2 h-5 text-sm text-muted">{cur !== "USD" && amt > 0 ? `About ${L(amt)} at a fixed reference rate` : ""}</p>
 
-            <p className="eyebrow mt-10 mb-3">Orbit members</p>
-            <div className="flex items-center gap-5">
-              <input type="range" min={3} max={10} value={members} onChange={(e) => setMembers(Number(e.target.value))} className="flex-1 accent-[#183d32]" aria-label="Members" />
-              <span className="num w-8 text-right font-serif text-2xl text-forest">{members}</span>
+            <div className="mt-10 flex items-baseline justify-between">
+              <label className="t-label" htmlFor="members">Members, including you</label>
+              <span className="num font-serif text-2xl text-forest">{members}</span>
             </div>
+            <input id="members" type="range" min={3} max={10} value={members} onChange={(e) => setMembers(Number(e.target.value))} className="mt-3 w-full accent-[#183d32]" />
+            <div className="num mt-1 flex justify-between text-xs text-olive"><span>3</span><span>10</span></div>
 
-            <p className="eyebrow mt-10 mb-3">Rhythm</p>
-            <Choices label="Round length" value={secs} onChange={setSecs} options={RHYTHMS.map((r) => ({ value: r.secs, label: r.label }))} />
-            <Button wide className="mt-12" disabled={amt <= 0} onClick={() => setStep(2)}>Review</Button>
+            <p className="t-label mt-10 mb-2">How often</p>
+            <Options label="Round length" value={secs} onChange={setSecs} options={RHYTHMS.map((r) => ({ value: r.secs, label: r.label }))} />
+            <Button wide className="mt-10" disabled={amt <= 0} onClick={() => setStep(2)}>Review</Button>
           </div>
         )}
 
@@ -114,7 +123,7 @@ export default function CreatePage() {
             <Button wide className="mt-10" pending={busy && "Confirming on Stellar…"} onClick={submit}>Create & set aside {L(amt)}</Button>
           </div>
         )}
-        {step > 0 && !busy && <button className="mt-6 text-sm text-muted" onClick={() => setStep(step - 1)}>← Back</button>}
+        {step > 0 && !busy && <button className="mt-6 py-2 text-[15px] text-forest" onClick={() => setStep(step - 1)}>← Back</button>}
       </div>
     </Shell>
   );

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useWallet } from "@/lib/wallet";
 import { Logo } from "./Logo";
+import { BackLink } from "./ui";
 
 const tabs = [
   { href: "/home", label: "Orbits" },
@@ -12,7 +13,9 @@ const tabs = [
   { href: "/profile", label: "Record" },
 ];
 
-export function Shell({ children, back }: { children: ReactNode; back?: string }) {
+export const containers = { narrow: "max-w-[34rem]", wide: "max-w-[68rem]" };
+
+export function Shell({ children, back, width = "wide" }: { children: ReactNode; back?: string; width?: keyof typeof containers }) {
   const { session, ready } = useWallet();
   const router = useRouter();
   const path = usePathname();
@@ -20,31 +23,43 @@ export function Shell({ children, back }: { children: ReactNode; back?: string }
     if (ready && !session) router.replace(`/onboard?next=${encodeURIComponent(path)}`);
   }, [ready, session, router, path]);
   if (!ready || !session) return <div className="p-10 text-center text-muted">One moment…</div>;
+  const isActive = (href: string) => path === href || (href === "/home" && (path.startsWith("/c/") || path === "/join"));
+
   return (
-    <div className="mx-auto min-h-dvh max-w-[30rem] pb-28">
-      <header className="flex items-center justify-between px-6 pb-2 pt-5">
-        {back ? (
-          <Link href={back} className="text-[15px] text-forest">← Back</Link>
-        ) : (
-          <Link href="/home" aria-label="Orbit home"><Logo /></Link>
-        )}
-        <span className="text-[11px] uppercase tracking-[0.14em] text-olive">Testnet</span>
-      </header>
-      <main className="rise px-6">{children}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-sand-deep bg-ivory">
-        <ul className="mx-auto grid max-w-[30rem] grid-cols-4">
-          {tabs.map(({ href, label }) => {
-            const active = path === href || (href === "/home" && (path.startsWith("/c/") || path === "/join"));
-            return (
+    <div className="min-h-dvh pb-28 md:pb-16">
+      <header className="mx-auto flex max-w-[68rem] items-center justify-between gap-6 px-6 py-5 md:px-10 md:py-7">
+        <Link href="/home" aria-label="Orbit home"><Logo /></Link>
+        <nav aria-label="Main" className="hidden md:block">
+          <ul className="flex items-center gap-8">
+            {tabs.map(({ href, label }) => (
               <li key={href}>
-                <Link href={href} aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center gap-1.5 pb-5 pt-3 text-[13px] ${active ? "font-semibold text-forest" : "text-muted"}`}>
-                  <span className={`h-[3px] w-5 rounded-full ${active ? "bg-forest" : "bg-transparent"}`} />
+                <Link href={href} aria-current={isActive(href) ? "page" : undefined}
+                  className={`text-[15px] underline-offset-[10px] transition-colors ${isActive(href) ? "font-semibold text-forest underline decoration-2" : "text-muted hover:text-forest"}`}>
                   {label}
                 </Link>
               </li>
-            );
-          })}
+            ))}
+            <li className="border-l border-sand-deep pl-8 text-[13px] text-olive">Testnet</li>
+          </ul>
+        </nav>
+        <span className="text-[13px] text-olive md:hidden">Testnet</span>
+      </header>
+
+      <main className={`rise mx-auto px-6 md:px-10 ${containers[width]} ${width === "narrow" ? "md:box-content" : ""}`}>
+        {back && <BackLink href={back} />}
+        {children}
+      </main>
+
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-sand-deep bg-ivory md:hidden">
+        <ul className="mx-auto grid max-w-[34rem] grid-cols-4">
+          {tabs.map(({ href, label }) => (
+            <li key={href}>
+              <Link href={href} aria-current={isActive(href) ? "page" : undefined}
+                className={`-mt-px flex justify-center border-t-2 pb-6 pt-3.5 text-[13px] ${isActive(href) ? "border-forest font-semibold text-forest" : "border-transparent text-muted"}`}>
+                {label}
+              </Link>
+            </li>
+          ))}
         </ul>
       </nav>
     </div>

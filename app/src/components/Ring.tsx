@@ -3,7 +3,7 @@
 // members who already received are drawn solid. Driven only by real orbit state.
 export type RingSeat = { state: "received" | "receiving" | "paid" | "covered" | "missed" | "waiting" | "open"; label?: string; me?: boolean };
 
-export function Ring({ seats, size = 280, children, showLabels = true, turning = false }: { seats: RingSeat[]; size?: number; children?: React.ReactNode; showLabels?: boolean; turning?: boolean }) {
+export function Ring({ seats, size = 280, children, turning = false, label }: { seats: RingSeat[]; size?: number; children?: React.ReactNode; turning?: boolean; label?: string }) {
   const n = Math.max(seats.length, 1);
   const c = 100, r = 78, gap = n > 1 ? 7 : 0;
   const polar = (deg: number, rad = r) => [c + rad * Math.cos(((deg - 90) * Math.PI) / 180), c + rad * Math.sin(((deg - 90) * Math.PI) / 180)];
@@ -21,7 +21,7 @@ export function Ring({ seats, size = 280, children, showLabels = true, turning =
     open: { stroke: "#d8cfbd", w: 1.5, dash: "2 4" },
   };
   return (
-    <div className="relative mx-auto" style={{ width: size, height: size }}>
+    <div className="relative mx-auto max-w-full" style={{ width: size, aspectRatio: "1" }} role={label ? "img" : undefined} aria-label={label}>
       <svg viewBox="0 0 200 200" className={`absolute inset-0 size-full ${turning ? "slow-turn" : ""}`} aria-hidden>
         <circle cx={c} cy={c} r={r} fill="none" stroke="#e7e0d2" strokeWidth="1" />
         {seats.map((s, i) => {
@@ -36,16 +36,6 @@ export function Ring({ seats, size = 280, children, showLabels = true, turning =
           );
         })}
       </svg>
-      {showLabels && seats.map((s, i) => {
-        const mid = (360 / n) * (i + 0.5);
-        const [x, y] = polar(mid, 96);
-        return (
-          <span key={i} className={`num absolute -translate-x-1/2 -translate-y-1/2 text-[11px] ${s.state === "receiving" ? "font-semibold text-clay-deep" : "text-olive"}`}
-            style={{ left: `${(x / 200) * 100}%`, top: `${(y / 200) * 100}%` }}>
-            {s.label ?? i + 1}
-          </span>
-        );
-      })}
       <div className="absolute inset-[22%] flex flex-col items-center justify-center text-center">{children}</div>
     </div>
   );

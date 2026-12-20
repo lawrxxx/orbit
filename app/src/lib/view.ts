@@ -113,7 +113,7 @@ export function lead(v: CircleView, local: (n: number) => string, me?: string, n
   const on = when.startsWith("in ") || when.endsWith("ago") ? when : `on ${when}`;
   switch (v.status) {
     case Status.Forming:
-      return { title: `Your ${term} is gathering.`, detail: `${v.members.length} of ${v.maxMembers} people have joined. It starts once at least three are in.` };
+      return { title: `Your ${term} is gathering.`, detail: `${v.members.length} of ${v.maxMembers} members have joined. It can start once three are in.` };
     case Status.Defaulted:
       return { title: `Your ${term} is paused.`, detail: "A missed payment couldn't be covered by collateral. Members can settle it and take their money back." };
     case Status.Completed:

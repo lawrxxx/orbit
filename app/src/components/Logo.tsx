@@ -6,7 +6,7 @@ export function Logo({ className = "" }: { className?: string }) {
         <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="44 6.3" transform="rotate(-62 12 12)" />
         <circle cx="16.2" cy="5.2" r="2.4" fill="#c98264" />
       </svg>
-      <span className="font-serif text-[22px] font-medium tracking-[-0.02em]">orbit</span>
+      <span className="font-serif text-[23px] font-medium leading-none tracking-[-0.02em]">orbit</span>
     </span>
   );
 }
