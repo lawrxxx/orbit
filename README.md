@@ -9,19 +9,19 @@ Orbit is one product for everyone, everywhere. It is inspired by rotating saving
 | | |
 |---|---|
 | Live app | **https://orbit-blue-psi.vercel.app** (verified: passkey sign-up, sponsored wallet deploy, faucet, `create_circle` → [`82dd7173…`](https://stellar.expert/explorer/testnet/tx/82dd717391b4873ff88071a87ebc81aa317eded9ec9e9ccd1533daf63a165c37)) |
-| Orbit contract (testnet) | [`CCJGM7YEACQID4H3GIRNLXH7DIVN5SXUTU6FBU4TUSX2CUEUZFWVNAYS`](https://stellar.expert/explorer/testnet/contract/CCJGM7YEACQID4H3GIRNLXH7DIVN5SXUTU6FBU4TUSX2CUEUZFWVNAYS) |
+| Orbit contract (testnet) | [`CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO`](https://stellar.expert/explorer/testnet/contract/CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO) |
 | USDC (Circle testnet, SAC) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) (issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) |
 
 ## How it works
 
 1. **Create.** Pick a name, the term your family uses, the amount (USDC), 3–10 members and the round length. The creator is member #1.
-2. **Join.** Open the invite link, read the rules, and join. Joining **locks one contribution as collateral**. Payout order is join order.
+2. **Join.** Open the invite link, read the rules, and join. Joining **locks a deposit** of 1 to (members − 1) payments; the creator picks the size and the app shows the most an honest member could lose for each choice. Payout order is join order. Members can leave and get their deposit back until the orbit starts.
 3. **Contribute.** Each round every member pays the fixed amount before the deadline. The app shows who has paid, who hasn't, and what's left to collect.
 4. **Payout.** Once the pot is full, *anyone* can release it to that round's recipient. After the deadline, anyone can trigger default processing. Each unpaid member's collateral covers their share, and a **strike** is written to their on-chain record.
 5. **Shortfall.** If someone misses again with no collateral left, the circle moves to an explicit `Defaulted` state and payouts stop. Anyone can then dissolve it: this round's payers get their money back, unused collateral is returned, and consumed collateral stays spent.
 6. **Finish.** After everyone has received once, `close_circle` returns unused collateral and adds "circles completed" to every member's record.
 
-Collateral is **not unlimited protection**. It covers one missed round per person. The UI says this before anyone joins.
+A deposit covers as many missed payments as it holds. With **full protection** (members − 1 payments) a member who pays every round cannot lose money even if an early recipient stops paying. Smaller deposits leave a bounded risk, which the UI states in money before anyone joins. See [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
 
 ### Portable reputation
 Every address has a public record (`get_reputation`) shared by all circles: **circles joined, circles completed, rounds paid on time, strikes**. Only the contract's own state transitions write it. Each update is tied to a once-only event (a contribution flag, a collateral consumption, a close), so it can't be counted twice. The app shows the raw counts, not a score.
@@ -63,7 +63,7 @@ flowchart LR
 
 | Function | Who | What |
 |---|---|---|
-| `create_circle(creator, name, term, amount, max_members, round_secs) → id` | creator | validates params, creator joins at #1 and locks collateral |
+| `create_circle(creator, name, term, amount, max_members, deposit_rounds, round_secs) → id` | creator | min 1 USDC, deposit 1..members−1 payments; creator joins at #1 and locks the deposit |
 | `join(circle_id, member)` | member | Forming only; no duplicates; not full; locks collateral |
 | `start(circle_id, caller)` | creator | ≥3 members; opens round 0, deadline = now + round |
 | `contribute(circle_id, member, round)` | member | current round, before deadline, once |
@@ -71,28 +71,32 @@ flowchart LR
 | `close_circle(circle_id, caller) → Status` | anyone (creator if Forming) | Completed → refunds + completed++; Defaulted → dissolve; Forming → cancel |
 | `get_circle`, `get_member`, `get_round`, `get_reputation`, `circle_count`, `token` | read | |
 
-Events: `circle_created`, `member_joined`, `circle_started`, `contributed`, `collateral_used`, `circle_defaulted`, `payout`, `refund`, `circle_closed`.
+| `leave(circle_id, member)` | member | Forming only, not the creator; deposit returned, later members move up |
+| `claim(circle_id, member) → amount` | member | collects money a payout or refund couldn't deliver (e.g. a frozen account) |
+
+Events: `circle_created`, `member_joined`, `circle_started`, `contributed`, `collateral_used`, `circle_defaulted`, `payout`, `refund`, `owed`, `claimed`, `member_left`, `circle_closed`.
 Errors are typed (`Error` enum, codes 1–18), and the app maps each one to plain English.
 
 ## Proof: real testnet transactions
 
-Script run (`npm run e2e`, G-accounts, 1 USDC rounds, circle #5 on the current contract):
+Script run (`npm run e2e`, G-accounts, 1 USDC rounds, 1-payment deposit, orbit #1 on the current contract):
 
 | Step | Transaction |
 |---|---|
-| `create_circle` (creator locks collateral) | [`e16bbcd5…`](https://stellar.expert/explorer/testnet/tx/e16bbcd584c2402e67ed6dae44cad30bc5747875c985acae96f71989b2ccbdc5) |
-| `start` | [`30298491…`](https://stellar.expert/explorer/testnet/tx/30298491a5a796a94bb72675fc2444950b2a18fe4f8d45ea3fe0a78f890286a1) |
-| `contribute` (real USDC) | [`5ded2c27…`](https://stellar.expert/explorer/testnet/tx/5ded2c27fcbad4186c164f021b7590f593ebd5f723cccbf26fa9e577208ddcf8) |
-| `payout` after deadline: raj's collateral covers, strike recorded, ada gets the full 3 USDC | [`dd196ae5…`](https://stellar.expert/explorer/testnet/tx/dd196ae59e6e0626be5e36d764bcc3566014814f441b7563314ec8105b24f678) |
+| `create_circle` (creator locks the deposit) | [`6c51e725…`](https://stellar.expert/explorer/testnet/tx/6c51e72564d34c02b28d36e1f05d643b85448cf2ca70c1c126de8000c2928d76) |
+| `start` | [`f9d1c307…`](https://stellar.expert/explorer/testnet/tx/f9d1c307ab4d4c9814fcf56b6f6361c891037f6b6a406d7b83c4b780a71781dd) |
+| `contribute` (real USDC) | [`4d4f3df8…`](https://stellar.expert/explorer/testnet/tx/4d4f3df89383f80fef830fcbaa34f9a4f2560e4db1d4a5e960d09890cc7ffa67) |
+| `payout` after deadline: raj's deposit covers, strike recorded, ada gets the full 3 USDC | [`2e03e3ca…`](https://stellar.expert/explorer/testnet/tx/2e03e3ca80566a0adcf3739355fb3cee27562155916e532cbd8673e2d11ad3cf) |
+| `close_circle`: unused deposits returned, everyone ends at net 0 | [`190e28ed…`](https://stellar.expert/explorer/testnet/tx/190e28ed20e093603943a82644298d018d3c2331f1dadc9f45f2d21b79b3d6af) |
 
-Browser run (`scripts/ui-e2e.cjs`: three **passkey** wallets, every tx **fee-sponsored**, circle #4):
+Browser run (`scripts/ui-e2e.cjs`: three **passkey** wallets, every tx **fee-sponsored**, full-protection deposit):
 
 | Step | Transaction |
 |---|---|
-| passkey member joins | [`82c00bbe…`](https://stellar.expert/explorer/testnet/tx/82c00bbe5d06f8269df104243afe6839333831554d3ac4ff00f49281f2f37e23) |
-| passkey contribution | [`4173565…`](https://stellar.expert/explorer/testnet/tx/4173565050f80e5cca1d59d72a00c423675ee0f63f31205761268a2c162561a7) |
-| release after deadline; collateral covers missed payment | [`ea250121…`](https://stellar.expert/explorer/testnet/tx/ea2501211bc8fa50d0a5b1af568483d400519e6317220714e075e6c06484d7ee) |
-| finish & refund collateral | [`810b131f…`](https://stellar.expert/explorer/testnet/tx/810b131f2c3948c2ac9d7c56180295878c98d42eeaccf77ad30ab7545bbc3df5) |
+| start | [`eea273e5…`](https://stellar.expert/explorer/testnet/tx/eea273e58de3162623936328383e15d77dd847f04e701f64242cc6a561059889) |
+| passkey contribution | [`6a2acf2b…`](https://stellar.expert/explorer/testnet/tx/6a2acf2bc8c0d8a2bd58805fcca4df1b90357ac86b7909c2c86891638ae893bb) |
+| payout after deadline; deposit covers missed payment | [`1fb6ed4c…`](https://stellar.expert/explorer/testnet/tx/1fb6ed4c52bb6e98d9e64b4b6eab97b92674a14d4b7373575aa77976a66ad6ed) |
+| close and return deposits | [`47dc781c…`](https://stellar.expert/explorer/testnet/tx/47dc781c33f22659037abe022471b53b6ee50d46e89ad38353c0d669a4dbbc86) |
 
 After the run, the passkey wallets' native XLM balance was `0`.
 
@@ -107,7 +111,7 @@ npm install            # installs workspaces and builds the generated contract c
 
 **Contract tests**
 ```bash
-npm run contract:test  # 16 tests: happy path, defaults, insufficient collateral, double payout,
+npm run contract:test  # 35 tests (16 unit + 19 adversarial, incl. 120 randomized orbits): happy path, defaults, insufficient collateral, double payout,
                        # duplicate/late/wrong-round contributions, auth, refunds, isolation, reputation
 ```
 

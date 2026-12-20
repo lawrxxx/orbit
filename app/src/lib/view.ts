@@ -2,12 +2,15 @@ import type { RingSeat } from "@/components/Ring";
 // Pure helpers turning on-chain state into plain-English UI facts.
 import { Status, type Circle, type Round } from "orbit-client";
 import { fromUnits } from "./config";
+import { localOrbitName } from "./orbitNames";
 
 export type CircleView = {
   id: number;
   name: string;
   term: string;
   amount: number;
+  deposit: number; // per member, locked when they join
+  depositRounds: number;
   pot: number;
   members: string[];
   maxMembers: number;
@@ -41,9 +44,11 @@ export function toView(c: Circle, r: Round | null, me?: string, now = Date.now()
   const myPosition = me ? members.indexOf(me) : -1;
   return {
     id: c.id,
-    name: c.name,
+    name: localOrbitName(c.id) ?? (c.name && c.name !== "Orbit" ? c.name : `ORBIT-${c.id}`),
     term: c.term,
     amount,
+    deposit: amount * c.deposit_rounds,
+    depositRounds: c.deposit_rounds,
     pot: amount * (n || c.max_members),
     members,
     maxMembers: c.max_members,

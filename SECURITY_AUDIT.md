@@ -1,0 +1,195 @@
+# Orbit security, financial and product risk review
+
+Date: 2026-12-20. Scope: `contracts/orbit` (Soroban), `app` (Next.js, passkey wallets, `/api/relay`, `/api/faucet`), and `scripts`. Network: Stellar **testnet only**. Nothing here was deployed to mainnet and no real customer funds were used.
+
+**This is not a professional audit and not a guarantee of security.** It is an adversarial self-review: I tried to break the contract and app, fixed what I could, and wrote tests for each fix. Passing tests show that the listed scenarios behave as described. They do not show that no other bugs exist. Before mainnet, Orbit needs an independent audit by a firm that specialises in Soroban, and legal advice in each country where it operates.
+
+Contract reviewed and deployed: [`CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO`](https://stellar.expert/explorer/testnet/contract/CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO). The previous contract (`CCJGM7YE…`) has the vulnerabilities marked "fixed" below and is no longer used by the app.
+
+## How to reproduce
+
+```bash
+npm run contract:test   # 36 tests: 16 unit + 20 adversarial (contracts/orbit/src/audit.rs)
+npm run e2e             # real testnet flow with G-accounts
+npm run ui-e2e          # real testnet flow with passkey wallets in Chromium
+```
+
+All three passed on 2026-12-20 against the contract above. Every adversarial test checks two invariants after each step: the contract's `held` counter equals its real USDC balance, and the total USDC across members and contract never changes (nothing is created or destroyed).
+
+## Summary
+
+| ID | Severity | Finding | Status | Test |
+|---|---|---|---|---|
+| F-01 | **Critical** | Early recipient takes the payout and stops paying; a 1-payment deposit left later members to absorb the loss | **Fixed by design choice**: creator picks deposit size, full protection is default and removes the loss | `f01_*` (4 tests) |
+| F-02 | **High** | A payout or refund to a frozen or unusable account reverted, locking every member's money in the orbit forever | **Fixed** | `f02_frozen_recipient_cannot_lock_the_orbit`, `f02_frozen_member_cannot_block_refunds` |
+| F-03 | **High** | Late payout call shrank the next round's payment window to seconds, forcing defaults | **Fixed** | `f03_late_payout_still_gives_a_full_round` |
+| F-04 | **Medium** | Members of an orbit that never starts had no way to get their deposit back; only the creator could cancel | **Fixed** | `f04_member_can_leave_before_start` |
+| F-05 | **Low** | 1-stroop orbits accepted: near-free reputation farming | **Fixed** (1 USDC minimum) | `f05_parameter_bounds` |
+| F-06 | **Medium** | Recipient who missed their own round spent a deposit payment on themselves, so "full protection" could still pause | **Fixed** (found by the randomized test) | `repeated_misses_consume_one_payment_each`, `randomized_accounting_invariants` |
+| F-07 | **Medium** | Orbit name was stored on-chain in plain text | **Fixed in app** | `ui-e2e` checks the name arrives through the invite link |
+| F-08 | Medium | A paused (`Defaulted`) orbit stops for everyone; there is no way to skip the defaulter and continue | Open, by design | `defaulted_orbit_refunds_current_round_once` |
+| F-09 | Medium | Persistent storage TTL is 14 days; a round can last up to 90 days | Open, operational | none (see below) |
+| F-10 | Medium | Lost passkey means a lost wallet | Open, recovery design below | none |
+| F-11 | Low | Test-key mode keeps a testnet secret key in `localStorage` | Open, testnet only | none |
+| F-12 | Low | Relay rate limit is per server instance and in memory | Open | none |
+
+Confirmed means I reproduced it with a test against the old contract code before fixing it (F-01 to F-05), or a test failed on the new code before the fix (F-06). Those exploit scripts were scratch work and aren't in the repo. The same scenarios now run as tests of the fixed behaviour. Theoretical means it follows from the design or environment but I did not exploit it.
+
+## Confirmed vulnerabilities
+
+### F-01 Early recipient default (Critical, fixed by design choice)
+
+- **Component:** contract collateral model (`join_inner`, `payout`).
+- **Scenario:** In a 10-person orbit with a deposit of one payment (the old fixed rule), the member in position 1 receives 10 payments in round 1, then stops paying. Their deposit covers round 2. In round 3 there is no deposit left, so payouts pause.
+- **Reproduction (old contract):** the thief ended **+8 payments**; each of the 8 members still waiting ended **−2 payments**. Maximum theft was (n − 2) payments.
+- **Shortfall maths for the new contract**, with n members, payment A and a deposit of d payments (1 ≤ d ≤ n − 1):
+  - One defaulter at position p is paid nA, has paid A + dA, and can keep (n − 1 − d)·A.
+  - With d < n − 1, a defaulter placed at p = n − 2 − d runs out of deposit in the **last** round. The last member then loses **everything they paid, (n − 1)·A**. This is proven by `f01_partial_deposit_worst_case_for_last_member`. A smaller deposit reduces the total stolen but does not cap the worst loss for a single member.
+  - With d = n − 1 ("full protection"), the defaulter's deposit covers every payment they could still owe. Nobody who pays every round can lose money. `f01_full_deposit_makes_early_default_harmless` checks every member ends exactly even, and `randomized_accounting_invariants` checks it over 120 random orbits with random misses and freezes.
+- **Fix:** `create_circle` takes `deposit_rounds`. The app offers full (default), half and 1 payment, and states the worst-case loss for each in money before anyone creates or joins.
+- **Trade-off (agreed with the product owner before implementation):** full protection asks each member to lock (n − 1) payments up front. That is a real barrier for the people rotating savings groups usually serve. The alternative designs (payout held back as collateral, or a guarantor pool) change how an orbit feels and were left for later.
+
+### F-02 Frozen recipient locks the orbit (High, fixed)
+
+- **Component:** contract `pay_out`, `payout`, `close_circle`.
+- **Scenario:** The USDC issuer can freeze an account (`AUTH_REVOCABLE`), and a member can remove their trustline or close a wallet. A transfer to that account then fails.
+- **Reproduction (old contract):** freezing the round's recipient made `payout` revert every time, and `close_circle` also reverted on the frozen member's refund. All members' money stayed in the contract with no exit.
+- **Fix:** payouts and refunds use `try_transfer`. On failure the amount stays in the contract, is recorded as `owed` on that member, and an `owed` event is emitted. The orbit carries on. The member calls `claim` later, which pays exactly once (`NothingOwed` after). `held` still equals the real balance throughout.
+- **Residual risk:** money owed to a permanently frozen account stays in the contract. Nobody else can take it, which is the intended outcome.
+
+### F-03 Deadline squeeze (High, fixed)
+
+- **Component:** contract `payout` (next-deadline calculation).
+- **Scenario:** The next deadline was `old deadline + round length`. If nobody triggered the payout until just before that time, the next round had a few seconds to pay, so every member defaulted and lost deposit.
+- **Reproduction (old contract):** a payout sent `2 × round − 1s` late left a **1-second** window.
+- **Fix:** next deadline = max(old deadline + round, now + round). On-time payouts keep the schedule (`on_time_payout_keeps_schedule`).
+
+### F-04 Stuck in a forming orbit (Medium, fixed)
+
+- **Scenario:** Members deposit when they join. If the creator never starts or cancels, the deposit was stuck.
+- **Fix:** `leave(circle_id, member)` while the orbit is forming. The deposit is returned, later members move up a place, and `circles_joined` is reduced. The creator can't leave (they cancel instead). Leaving after start fails.
+- **Residual risk:** a forming orbit has no expiry. If the creator disappears, members must leave one by one.
+
+### F-05 Dust orbits (Low, fixed)
+
+- **Scenario:** an orbit with a 1-stroop payment cost almost nothing and still wrote "completed" to every member's public reputation.
+- **Fix:** minimum payment of 1 USDC (`MIN_AMOUNT`). Reputation can still be farmed by people willing to lock real money with each other. Reputation counts are facts about past orbits, not proof of trustworthiness, and the UI shows raw counts only.
+
+### F-06 Recipient missing their own round (Medium, fixed)
+
+- **Found by:** `randomized_accounting_invariants`, after the other fixes.
+- **Scenario:** a member who had already used their deposit then missed the round in which they were the recipient. Their missing payment would only have gone back to them, but the contract still demanded deposit for it, found none and paused the orbit for everyone.
+- **Fix:** the recipient's own missed payment is taken off their payout instead. It is still recorded as a missed payment on their record.
+
+### F-07 Orbit name on-chain (Medium, fixed in app)
+
+- **Scenario:** the create form sent the group name ("Family savings", "Rent for Mum") to the contract, where anyone can read it forever.
+- **Fix:** the app now always sends the generic name `Orbit`. The real name stays in the creator's browser and travels to invitees in the invite link's `#fragment`, which browsers never send to a server. The contract still accepts a name field, because removing it would break the published interface. A third-party client could still write a real name.
+
+## Attack matrix
+
+Each row was tested against the deployed contract's code. "Blocked" means the call fails and nothing moves.
+
+| Attack | Result | Test |
+|---|---|---|
+| Contribute without the member's signature | Blocked (`require_auth`) | `contribute_without_auth_fails`, `every_money_action_requires_the_members_signature` |
+| Outsider contributes, claims or leaves | Blocked (`NotMember`) | `outsider_cannot_contribute`, `outsider_cannot_claim` |
+| Pay the same round twice | Blocked | `no_double_contribution_or_wrong_round`, `payout_rules` |
+| Pay a future round | Blocked | `payout_rules` |
+| Pay after the deadline | Blocked; deposit covers instead | `payout_rules` |
+| Payout before everyone paid and before the deadline | Blocked (`NotFunded`) | `payout_rules` |
+| Payout twice for one round | Blocked | `no_double_payout`, `payout_rules` |
+| Payout to the wrong person | Not possible; recipient is fixed by join order | `payout_order_is_join_order`, `payout_rules` |
+| Payout after the orbit completed or closed | Blocked | `completed_orbit_cannot_pay_out_again` |
+| Close twice, or refund twice | Blocked | `cannot_close_active_or_twice`, `defaulted_orbit_refunds_current_round_once` |
+| Non-creator starts or cancels | Blocked (`NotCreator`) | `start_and_cancel_are_creator_only` |
+| Deposit counted twice | Not possible; each miss subtracts once and `held == balance` holds after every step | `collateral_refund_excludes_consumed`, `randomized_accounting_invariants` |
+| Several members miss the same round | Each deposit used once; payout full | `several_members_miss_in_same_round` |
+| Overflow on amount × members or deposit | Blocked (`Overflow`, checked maths) | `f05_parameter_bounds` |
+| Frozen recipient or member | Orbit continues; money held as `owed` | `f02_*` |
+| Deadline manipulation by delaying payout | Next round always gets a full window | `f03_late_payout_still_gives_a_full_round` |
+| Reentrancy | Not reachable. The only external call is to the USDC Stellar Asset Contract fixed at deploy, which doesn't call back. State is written before transfers. | none needed |
+| Repeated or replayed transactions | Soroban auth entries carry a nonce and expiry; a replayed contribution hits `AlreadyContributed` | `no_double_contribution_or_wrong_round` |
+
+## Other risks (theoretical or operational)
+
+### F-08 A pause stops everyone (Medium, open)
+
+When a missed payment can't be covered, the orbit moves to `Defaulted`. Anyone can then close it: this round's payers get their payments back, unused deposits are returned, and used deposits stay spent. Members who were still waiting don't get a payout. With full protection, the randomized test found no case where a member who pays every round loses money. A "skip the defaulter and continue" mode would need a contract change and careful design.
+
+### F-09 Storage expiry (Medium, open)
+
+Orbit data is in Soroban persistent storage, extended by 14 days when touched. A 90-day round with no activity could let entries expire. Expired persistent entries are archived, not deleted, and can be restored with a `RestoreFootprint` transaction, so money isn't lost, but calls fail until someone restores them. **Mitigation for production:** a keeper job that extends TTL for active orbits, or capping round length at the TTL.
+
+### F-10 Passkey loss and account recovery (Medium, open)
+
+Each passkey wallet is a smart account with **one** passkey signer. If the device and its synced passkey are lost, the wallet and anything in it are lost. Orbit has no admin key and can't recover it, which is deliberate.
+
+**Recovery design (not yet built):**
+1. After the first deposit, prompt the user to add a **second passkey** on another device (smart-account-kit supports adding signers to a smart wallet). Either passkey can sign.
+2. Optional **guardian recovery**: the user names 2 or 3 people they trust (often fellow orbit members). A recovery policy on the smart account lets a majority of guardians add a new signer after a delay of, say, 72 hours, during which the existing passkey can cancel. Guardians can't move money; they can only add a signer.
+3. No server-held keys, no email reset, no Orbit admin signer. Private keys never leave the user's authenticator.
+
+Until this ships, the app should tell users to keep passkeys synced (iCloud Keychain, Google Password Manager) and should not be used for meaningful amounts.
+
+### F-11 Test-key mode (Low, testnet only)
+
+The "test key" sign-in creates an ordinary Stellar key and keeps its secret in `localStorage`. Any script running on the page (for example through an XSS bug or a malicious browser extension) could read it. This mode exists for testnet demos and must be removed or replaced with passkeys before mainnet.
+
+### F-12 Sponsor and relay abuse (Low, open)
+
+`/api/relay` pays network fees. It only accepts calls to the Orbit contract's own methods and smart-wallet deploys for the approved wallet code, never source-account auth. It simulates every transaction and refuses fees over 5 XLM. The rate limit (30 per minute per IP) is kept in memory, so it resets per serverless instance and IPs can be rotated. Someone could drain the sponsor account's testnet XLM by sending many valid, cheap transactions. **Production mitigation:** a shared rate-limit store, per-wallet quotas and a sponsor balance alert.
+
+### Settlement asset risks
+
+- **Depeg:** orbits settle in USDC. If USDC loses its peg, every balance in the contract loses value with it. Orbit can't protect against this.
+- **Issuer controls:** the issuer can freeze accounts and, for assets with clawback enabled, take funds back. F-02 makes a freeze affect only the frozen member. A clawback from the contract's own balance would break `held == balance`; that would need an issuer action against the contract address. Testnet USDC here is a test asset with a test issuer, not Circle's.
+- **Display rates:** local currency figures use static rates in the app, labelled "estimate, not a live rate". They can be days or months out of date. All money moves in USDC. The create screen shows the USDC deposit next to the estimate; other screens show the estimate only, which should be reviewed before mainnet.
+
+### Network and RPC failures
+
+- The app only says a payment worked after the transaction is confirmed and the orbit's state is read again from the contract.
+- If the RPC times out, the message says the result can't be confirmed and asks the user to check Receipts before trying again. A retried contribution can't be charged twice because the contract rejects a second payment for the same round.
+- Payment history comes from RPC events, which are only kept for about 7 days. Older history needs an indexer.
+
+### Upgrade risk
+
+The contract has **no admin and no upgrade function**. That removes the risk of an operator changing the rules or taking funds, but also means bugs can't be patched in place. Fixes ship as a new contract; existing orbits stay on the old one until they close. The old testnet contract still holds the F-01 to F-05 bugs.
+
+## Privacy: what is public
+
+Everything a Soroban contract stores or emits is public and permanent. Anyone can read it on explorers such as stellar.expert.
+
+| Data | Where | Public? |
+|---|---|---|
+| Wallet addresses of every member, creator, and payout order | contract storage and events | **Yes** |
+| Payment amount, deposit size, round length, deadlines | contract storage | **Yes** |
+| Who paid, who missed, who was covered, when | events and round storage | **Yes** |
+| Reputation counts per address (joined, completed, on time, missed) | contract storage | **Yes** |
+| USDC balances of each wallet | Stellar ledger | **Yes** |
+| Orbit name | creator's browser and the invite link fragment | No (on-chain name is always `Orbit` from this app) |
+| Display names you give other members | your browser only | No |
+| Your country and display currency | your browser only | No |
+| Name, phone number, email | not collected | Not stored anywhere |
+
+Because addresses are public, anyone who learns which address is yours can see every orbit you joined and every payment you missed. Users should know this before joining.
+
+## Regulatory and product questions
+
+These are open questions, not legal conclusions. They need advice from a lawyer in each country where Orbit would operate.
+
+- **Custody:** the contract holds members' USDC between payments. Does running the app that drives this contract count as custody or safekeeping of customer funds?
+- **Money transmission and payments licensing:** the app moves value between people, sometimes across borders. Whether non-custodial software is in scope differs by jurisdiction.
+- **KYC and AML:** there is no identity check. Rotating groups could be used to move money between people who never meet. What screening would be required, and by whom?
+- **Consumer protection:** members can lose money (with less than full protection, or through depeg). Disclosures, cooling-off periods and complaint handling may be required.
+- **Savings and credit rules:** a rotating group is effectively interest-free lending from late members to early ones. Some countries regulate this as credit or as a savings scheme. Many recognise traditional groups (tontines, susus, chit funds); India's Chit Funds Act is one example of a specific law.
+- **Stablecoin rules:** the status of USDC differs by country, including restrictions on using it for payments.
+- **Data protection:** public on-chain records can't be deleted. This conflicts with deletion rights in laws like GDPR if an address is linked to a person.
+- **Tax:** payouts and missed payments may have tax effects for members.
+
+## What the tests don't cover
+
+- Real issuer freezes on testnet (the issuer isn't ours). F-02 is proven in the Soroban test environment only.
+- `leave` and `claim` through the passkey UI on testnet. The contract functions are tested, the relay allows them and the app type-checks, but the full UI path wasn't run on testnet in this review.
+- Browser security (XSS, supply chain of npm dependencies), the Vercel hosting setup and the faucet route beyond reading their code.
+- Formal verification, fuzzing at scale, or economic attacks involving many colluding members beyond the randomized test.

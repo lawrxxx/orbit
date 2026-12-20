@@ -34,12 +34,14 @@ export const ERRORS: Record<number, string> = {
   10: "The deadline for this round has passed, so this payment can't be made. Your deposit will cover it when the payout is sent.",
   11: "You've already paid this round.",
   12: "Not everyone has paid yet. You can send the payout once they have, or after the deadline.",
-  13: "Enter an amount above zero.",
+  13: "Each payment must be at least 1 USDC.",
   14: "An orbit needs between 3 and 10 members.",
   15: "Pick a different round length.",
   16: "Check the orbit name. It may be too long.",
   17: "This orbit can't be closed yet. It closes after everyone has been paid out, or after payouts pause.",
   18: "That amount is too large.",
+  19: "Pick a deposit between 1 payment and one less than the number of members.",
+  20: "There's nothing for you to collect.",
 };
 
 export function explainError(e: unknown): string {
@@ -133,7 +135,8 @@ export async function getHistory(filter?: { address?: string; circleId?: number 
       const kind = String(topics[0]);
       const circleId = Number(topics[1]);
       const address = typeof topics[2] === "string" ? (topics[2] as string) : (data?.creator as string | undefined);
-      const amount = data?.amount != null ? fromUnits(data.amount as bigint) : undefined;
+      const raw = (data?.amount ?? data?.collateral ?? data?.refund) as bigint | undefined;
+      const amount = raw != null ? fromUnits(raw) : undefined;
       const round = data?.round != null ? Number(data.round) : undefined;
       items.push({ hash: ev.txHash, ledger: ev.ledger, at: ev.ledgerClosedAt, kind, circleId, address, amount, round });
     }

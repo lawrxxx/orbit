@@ -48,7 +48,7 @@ async function main() {
     "create_circle (ada locks 1 USDC collateral)",
     send(await orbit(ada).create_circle({
       creator: ada.publicKey(), name: "E2E family ajo", term: "ajo",
-      amount: AMOUNT, max_members: 3, round_secs: ROUND_SECS,
+      amount: AMOUNT, max_members: 3, deposit_rounds: 1, round_secs: ROUND_SECS,
     })),
   );
   console.log(`   circle id = ${circleId}`);

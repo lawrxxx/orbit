@@ -7,7 +7,7 @@ export * as rpc from "@stellar/stellar-sdk/rpc";
 export declare const networks: {
     readonly testnet: {
         readonly networkPassphrase: "Test SDF Network ; September 2015";
-        readonly contractId: "CCJGM7YEACQID4H3GIRNLXH7DIVN5SXUTU6FBU4TUSX2CUEUZFWVNAYS";
+        readonly contractId: "CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO";
     };
 };
 export declare const Errors: {
@@ -65,6 +65,12 @@ export declare const Errors: {
     18: {
         message: string;
     };
+    19: {
+        message: string;
+    };
+    20: {
+        message: string;
+    };
 };
 export interface Round {
     /**
@@ -100,6 +106,12 @@ export interface Circle {
    */
     current_round: u32;
     /**
+   * Deposit each member locks on join, as a number of contributions
+   * (1..=max_members-1). Covers that many missed rounds. At max_members-1 an
+   * early recipient who stops paying is fully covered, so nobody is short.
+   */
+    deposit_rounds: u32;
+    /**
    * Tokens this contract holds on behalf of this circle (collateral + pot).
    */
     held: i128;
@@ -119,9 +131,15 @@ export interface Circle {
 export interface Member {
     address: string;
     /**
-   * Collateral still locked. Either `amount` or 0 (consumed once).
+   * Deposit still locked. Starts at amount * deposit_rounds; each missed
+   * round consumes exactly `amount`.
    */
     collateral: i128;
+    /**
+   * Money this member is entitled to but a push transfer failed (e.g. their
+   * account was frozen). Withdraw with `claim`. Never blocks other members.
+   */
+    owed: i128;
     /**
    * Payout position (0-based, join order).
    */
@@ -151,6 +169,23 @@ export interface Client {
      * Join a forming circle, locking one contribution as collateral.
      */
     join: ({ circle_id, member }: {
+        circle_id: u32;
+        member: string;
+    }, options?: MethodOptions) => Promise<AssembledTransaction<null>>;
+    /**
+     * Construct and simulate a claim transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
+     * Withdraw money that couldn't be pushed to you earlier (see `owed`).
+     */
+    claim: ({ circle_id, member }: {
+        circle_id: u32;
+        member: string;
+    }, options?: MethodOptions) => Promise<AssembledTransaction<i128>>;
+    /**
+     * Construct and simulate a leave transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
+     * Leave an orbit that hasn't started, getting the deposit back. Members
+     * behind you move up one place. The creator can't leave; they cancel.
+     */
+    leave: ({ circle_id, member }: {
         circle_id: u32;
         member: string;
     }, options?: MethodOptions) => Promise<AssembledTransaction<null>>;
@@ -231,12 +266,13 @@ export interface Client {
      * Create a circle. The creator joins at position 0 and locks one
      * contribution as collateral.
      */
-    create_circle: ({ creator, name, term, amount, max_members, round_secs }: {
+    create_circle: ({ creator, name, term, amount, max_members, deposit_rounds, round_secs }: {
         creator: string;
         name: string;
         term: string;
         amount: i128;
         max_members: u32;
+        deposit_rounds: u32;
         round_secs: u64;
     }, options?: MethodOptions) => Promise<AssembledTransaction<u32>>;
     /**
@@ -265,6 +301,8 @@ export declare class Client extends ContractClient {
     constructor(options: ContractClientOptions);
     readonly fromJSON: {
         join: (json: string) => AssembledTransaction<null>;
+        claim: (json: string) => AssembledTransaction<bigint>;
+        leave: (json: string) => AssembledTransaction<null>;
         start: (json: string) => AssembledTransaction<null>;
         token: (json: string) => AssembledTransaction<string>;
         payout: (json: string) => AssembledTransaction<Status>;

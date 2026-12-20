@@ -12,6 +12,9 @@ export function describe(h: HistoryItem, name: (a: string) => string, local: (n:
     case "circle_defaulted": return `Payouts paused in round ${(h.round ?? 0) + 1}. A missed payment had no deposit left to cover it`;
     case "payout": return `${who} received the ${amt} payout`;
     case "refund": return `${amt} returned to ${who}`;
+    case "owed": return `${amt} is waiting for ${who}. Their account couldn't receive it, so they can collect it later`;
+    case "claimed": return `${who} collected ${amt}`;
+    case "member_left": return `${who} left and got their ${amt} deposit back`;
     case "circle_closed": return `ORBIT-${h.circleId} closed`;
     default: return h.kind;
   }

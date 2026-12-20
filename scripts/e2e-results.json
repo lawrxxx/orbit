@@ -69,5 +69,76 @@
         "hash": "1e77e7c49df276e8d91344ac3603d6a3cc78563f75e82a31908093535546ef46"
       }
     ]
+  },
+  {
+    "at": "2026-12-20T21:21:39.132Z",
+    "contract": "CD5QVMKXU6H2WWHTKVIIWABG6JE7OVVHXO6R6SDOSBIBJ2FLSXWTB2FO",
+    "circleId": 1,
+    "txs": [
+      {
+        "step": "create_circle (ada locks 1 USDC collateral)",
+        "hash": "6c51e72564d34c02b28d36e1f05d643b85448cf2ca70c1c126de8000c2928d76"
+      },
+      {
+        "step": "join (lupe)",
+        "hash": "27e796b3020b4211add62481f5f714ac3ae4bbb55dd95d692e0797aad40af6b1"
+      },
+      {
+        "step": "join (raj)",
+        "hash": "b79db78108c87808cb0d29351f5ea78737da6e6b4e871bb8d2e9cec0ec73604e"
+      },
+      {
+        "step": "start",
+        "hash": "f9d1c307ab4d4c9814fcf56b6f6361c891037f6b6a406d7b83c4b780a71781dd"
+      },
+      {
+        "step": "contribute round 0 (ada)",
+        "hash": "4d4f3df89383f80fef830fcbaa34f9a4f2560e4db1d4a5e960d09890cc7ffa67"
+      },
+      {
+        "step": "contribute round 0 (lupe)",
+        "hash": "dd150090124b54414bc1f5f083c705d0dd3f34581ec4e140b96db29311bb3fcf"
+      },
+      {
+        "step": "payout round 0 — triggered by lupe after deadline; raj's collateral covers",
+        "hash": "2e03e3ca80566a0adcf3739355fb3cee27562155916e532cbd8673e2d11ad3cf"
+      },
+      {
+        "step": "contribute round 1 (ada)",
+        "hash": "7170291b6f5c764bb5b064915b029bc68e4ae93039dff70c953cf8f1c281a9a5"
+      },
+      {
+        "step": "contribute round 1 (lupe)",
+        "hash": "45f47b92f0ddc5db51e10858c8525109ccde6f2b797e7ef99ec3bff1b958cc1d"
+      },
+      {
+        "step": "contribute round 1 (raj)",
+        "hash": "dee39d0892717668ecc465d64b036c540e0bfeae9d4580ee64754aad2735a5e6"
+      },
+      {
+        "step": "payout round 1",
+        "hash": "929cad2a9d35da3dc77aeebec31ac46a442962c003126245860a06fcfc49b087"
+      },
+      {
+        "step": "contribute round 2 (ada)",
+        "hash": "1ee39be7b097895dfaa5dd6a0aa5da05f49b172f31b2515260cb42a440c00f13"
+      },
+      {
+        "step": "contribute round 2 (lupe)",
+        "hash": "9e094ee91ae6264194dfc4969e5c5ae25c532fae2fa31ec45cbbe902c52b07e8"
+      },
+      {
+        "step": "contribute round 2 (raj)",
+        "hash": "9b143b3c35b98d34880d1c4991788337edf9f72e0d35bd30004522f613eae322"
+      },
+      {
+        "step": "payout round 2",
+        "hash": "05c8680ac58941b9fc1cdd36b496d1640501c0f95de7b4b58bce67e3918d14f2"
+      },
+      {
+        "step": "close_circle — refund unused collateral (ada, lupe)",
+        "hash": "190e28ed20e093603943a82644298d018d3c2331f1dadc9f45f2d21b79b3d6af"
+      }
+    ]
   }
 ]

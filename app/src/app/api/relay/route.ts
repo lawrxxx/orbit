@@ -11,7 +11,7 @@ import { NextResponse } from "next/server";
 import { Address, Keypair, Operation, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { config } from "@/lib/config";
 
-const ORBIT_METHODS = new Set(["create_circle", "join", "start", "contribute", "payout", "close_circle"]);
+const ORBIT_METHODS = new Set(["create_circle", "join", "start", "contribute", "payout", "close_circle", "leave", "claim"]);
 const SHARED_DEPLOYER = "GAAH4OT36RRCCAGKARGPN2HLHT2NOBVFHO4GUHA6CF7UKQ4MMV24WQ4N";
 const MAX_FEE_STROOPS = 50_000_000; // 5 XLM hard cap per tx
 const WINDOW_MS = 60_000;

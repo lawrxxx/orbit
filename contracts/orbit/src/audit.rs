@@ -499,3 +499,25 @@ fn randomized_accounting_invariants() {
         }
     }
 }
+
+/// F-01 worst case for one member. With any deposit below full protection, a
+/// defaulter positioned so their deposit runs out in the last round makes the
+/// last member lose every payment they made: (n - 1) payments.
+#[test]
+fn f01_partial_deposit_worst_case_for_last_member() {
+    let n = 5;
+    let w = world(n);
+    let d = (n - 2) as u32; // largest deposit short of full protection
+    let id = w.orbit_with(n, d);
+    // attacker = position 0: paid out in round 0, then stops paying
+    w.round(id, 0, &all_but(n, &[]));
+    let mut r = 1;
+    while w.round(id, r, &all_but(n, &[0])) == Status::Active {
+        r += 1;
+    }
+    assert_eq!(r as usize, n - 1, "default lands on the last member's round");
+    w.orbit.close_circle(&id, &w.u[1]);
+    w.check(id);
+    assert_eq!(w.net(n - 1), -((n as i128 - 1) * A));
+    assert_eq!(w.net(0), (n as i128 - 1 - d as i128) * A);
+}

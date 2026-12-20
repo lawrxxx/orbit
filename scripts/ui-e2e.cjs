@@ -56,6 +56,9 @@ let PAGES=[];
   await ada.fill('#amt', '5');
   await ada.locator('input[type=range]').fill('3');
   await ada.click('[role=radio]:has-text("2 min (demo)")');
+  await ada.click('button:has-text("Continue")');
+  await ada.waitForSelector('text=How big is the deposit?');
+  await ada.screenshot({ path: SHOTS + '/2a-deposit.png', fullPage: true });
   await ada.click('button:has-text("Review")');
   await ada.screenshot({ path: SHOTS + '/2-create.png', fullPage: true });
   await ada.click('button:has-text("Create and lock")');
@@ -63,9 +66,11 @@ let PAGES=[];
   const url = ada.url().split('?')[0];
   log('circle', url);
 
+  const inviteUrl = url + '#n=' + encodeURIComponent('Cousins across borders');
   for (const p of [lupe, raj]) {
-    await p.goto(url);
+    await p.goto(inviteUrl);
     await p.waitForSelector('text=Before you join', { timeout: 60000 });
+    await p.waitForSelector('h1:has-text("Cousins across borders")', { timeout: 10000 });
     if (p === lupe) await p.screenshot({ path: SHOTS + '/3-join-rules.png' });
     await p.check('input[type=checkbox]');
     await act(p, 'Join and lock', "You're in");

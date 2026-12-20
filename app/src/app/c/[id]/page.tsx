@@ -15,6 +15,7 @@ import {
 import { durationLabel, relDay, seatsFor, toView, type CircleView } from "@/lib/view";
 import { config, fromUnits } from "@/lib/config";
 import { describe } from "@/lib/describe";
+import { adoptNameFromHash, inviteFragment } from "@/lib/orbitNames";
 
 type MemberInfo = { m: Member | null; rep: Reputation | null };
 const H2 = "t-section text-[1.5rem] text-balance";
@@ -40,6 +41,7 @@ function CirclePage() {
   const reqId = useRef(0);
   const load = useCallback(async () => {
     if (!session) return; // wait until the wallet session is restored
+    adoptNameFromHash(id);
     const my = ++reqId.current;
     const c = await getCircle(id);
     if (my !== reqId.current) return;
@@ -80,7 +82,7 @@ function CirclePage() {
   if (v === null) return <Shell back="/home"><p className="mt-10 text-muted">We can't find ORBIT-{id}. Check the code and try again.</p></Shell>;
 
   const me = session!.address;
-  const invite = typeof window !== "undefined" ? `${window.location.origin}/c/${id}` : "";
+  const invite = typeof window !== "undefined" ? `${window.location.origin}/c/${id}${inviteFragment(id)}` : "";
   const isCreator = v.creator === me;
   const deadlinePassed = !!v.deadline && now > v.deadline.getTime();
   const unpaid = v.members.filter((a) => !v.paid.includes(a));
@@ -137,11 +139,11 @@ function CirclePage() {
                 <div className="mt-4">
                   <Line k="You pay" v={`${local(v.amount)} ${durationLabel(v.roundSecs)}`} />
                   <Line k="You receive" v={`${local(v.amount * v.maxMembers)} in round ${v.members.length + 1}`} />
-                  <Line k="Deposit, locked when you join" v={local(v.amount)} strong />
+                  <Line k="Deposit, locked when you join" v={local(v.deposit)} strong />
                 </div>
                 <div className="mt-6">
                   <Note tone="clay" title="About your deposit">
-                    You'll lock {local(v.amount)} when you join. If you miss a payment, your deposit pays it for you and the miss goes on your record. If you never miss, you get it all back at the end. A deposit covers one missed payment. If someone misses again with no deposit left, payouts stop and members get back what's left.
+                    You'll lock {local(v.deposit)} when you join. That covers {v.depositRounds} missed {v.depositRounds === 1 ? "payment" : "payments"}. If you miss a payment, your deposit pays it for you and the miss goes on your record. If you never miss, you get it all back at the end. If someone misses with no deposit left, payouts stop and members get back what's left.{v.depositRounds < v.maxMembers - 1 && <> This orbit doesn't use full protection. If someone stops paying after their payout, a member still waiting could lose up to {local(v.amount * (v.maxMembers - 1))}, everything they paid in.</>}
                   </Note>
                 </div>
                 <label className="mt-6 flex cursor-pointer items-start gap-3 text-[15px]">
@@ -149,7 +151,7 @@ function CirclePage() {
                   I understand how the deposit works.
                 </label>
                 <Button wide className="mt-6" disabled={!agree || v.members.length >= v.maxMembers} pending={busy === "join" && pending}
-                  onClick={() => act("join", "join", { circle_id: id, member: me }, `You're in. Your ${local(v.amount)} deposit is locked.`)}>
+                  onClick={() => act("join", "join", { circle_id: id, member: me }, `You're in. Your ${local(v.deposit)} deposit is locked.`)}>
                   {v.members.length >= v.maxMembers ? "This orbit is full" : `Join and lock ${local(v.amount)}`}
                 </Button>
               </div>
@@ -163,6 +165,11 @@ function CirclePage() {
                   <div className="mt-6 flex flex-wrap items-center gap-6">
                     <Button disabled={v.members.length < 3} pending={busy === "start" && "Starting…"} onClick={() => act("start", "start", { circle_id: id, caller: me }, "Orbit started. Round 1 payments are open.")}>Start orbit</Button>
                     <Button tone="quiet" disabled={!!busy} onClick={() => act("cancel", "close_circle", { circle_id: id, caller: me }, "Orbit cancelled. Deposits were returned.")}>{busy === "cancel" ? "Cancelling…" : "Cancel orbit"}</Button>
+                  </div>
+                )}
+                {!isCreator && (
+                  <div className="mt-6">
+                    <Button tone="quiet" disabled={!!busy} onClick={() => act("leave", "leave", { circle_id: id, member: me }, "You left the orbit. Your deposit was returned.")}>{busy === "leave" ? "Leaving…" : "Leave and get my deposit back"}</Button>
                   </div>
                 )}
                 {isCreator && v.members.length < 3 && <p className="mt-3 text-sm text-muted">{3 - v.members.length} more {3 - v.members.length === 1 ? "person needs" : "people need"} to join before you can start.</p>}
@@ -225,6 +232,12 @@ function CirclePage() {
             {v.status === Status.Closed && v.members.some((a) => info[a]?.m && !info[a]?.m?.received_payout) && (
               <Note tone="clay" title="This orbit ended early">Payouts stopped after a missed payment that no deposit could cover. That round's payments and any unused deposits were returned.</Note>
             )}
+            {(info[me]?.m?.owed ?? 0n) > 0n && (
+              <Note tone="clay" title="Money waiting for you">
+                {local(fromUnits(info[me]!.m!.owed))} couldn't be sent to your account, so the orbit is holding it for you. This can happen if your account was frozen or couldn't receive USDC.
+                <div className="mt-4"><Button size="sm" pending={busy === "claim" && pending} onClick={() => act("claim", "claim", { circle_id: id, member: me }, "Collected. The money is in your wallet.")}>Collect {local(fromUnits(info[me]!.m!.owed))}</Button></div>
+              </Note>
+            )}
             {v.status === Status.Cancelled && (
               <Note title="This orbit was cancelled">It was cancelled before the first round. Deposits were returned.</Note>
             )}
@@ -278,7 +291,7 @@ function CirclePage() {
             <Section title="Terms">
               <Line k="Each payment" v={local(v.amount)} />
               <Line k="How often" v={durationLabel(v.roundSecs)} />
-              <Line k="Deposit per member" v={local(v.amount)} />
+              <Line k="Deposit per member" v={local(v.deposit)} />
               <Line k="Paid in" v="USDC on Stellar" />
             </Section>
           )}
