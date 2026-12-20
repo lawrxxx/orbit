@@ -2,7 +2,7 @@
   "name": "orbit",
   "private": true,
   "version": "0.1.0",
-  "description": "Orbit — trustless, cross-border rotating savings circles on Stellar",
+  "description": "Orbit \u2014 trustless, cross-border rotating savings circles on Stellar",
   "workspaces": [
     "app",
     "packages/*"
@@ -15,10 +15,11 @@
     "fund": "tsx scripts/fund-treasury.ts",
     "dev": "npm run dev -w app",
     "build": "npm run build -w app",
-    "test": "npm run contract:test && npm run test -w app",
+    "test": "npm run contract:test && npm run typecheck -w app && npm run test -w app",
     "postinstall": "npm run build -w orbit-client",
     "ui-e2e": "node scripts/ui-e2e.cjs",
-    "recovery-e2e": "node scripts/recovery-e2e.cjs"
+    "recovery-e2e": "node scripts/recovery-e2e.cjs",
+    "demo": "tsx scripts/demo.ts"
   },
   "devDependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
