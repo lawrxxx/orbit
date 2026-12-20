@@ -20,7 +20,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div key={t.id} role="status" data-kind={t.kind}
             className={`rise pointer-events-auto w-full max-w-md rounded-r-[var(--radius-control)] border-l-[3px] bg-ivory px-4 py-3 shadow-[0_8px_24px_-12px_rgba(36,39,34,0.35)] ${t.kind === "ok" ? "border-forest" : "border-clay-deep"}`}>
-            <p className="mb-0.5 text-[13px] font-semibold text-forest">{t.kind === "err" ? "Not completed" : t.hash ? "Confirmed on Stellar" : "Done"}</p>
+            <p className="mb-0.5 text-[13px] font-semibold text-forest">{t.kind === "err" ? "Didn't go through" : t.hash ? "Confirmed" : "Done"}</p>
             <p className="text-[15px] text-charcoal">{t.text}</p>
             {t.hash && (
               <a className="mt-1 inline-block text-sm text-forest underline decoration-forest/30 underline-offset-4" href={config.explorerTx(t.hash)} target="_blank" rel="noreferrer">

@@ -9,9 +9,9 @@ import { useWallet } from "@/lib/wallet";
 import { TRADITIONS } from "@/lib/fx";
 
 const STEPS = [
-  { t: "Agree the rules once.", d: "How much, how often, how many of you. Everyone sees the same terms before they join." },
-  { t: "Everyone puts in.", d: "Each round, every member contributes the same amount. Nobody holds the money — the shared ledger does." },
-  { t: "One person takes the pot.", d: "In the order you joined. Round after round, until everyone has had a turn." },
+  { t: "Agree the amount.", d: "Pick how much each person pays, how often, and how many of you there are. Everyone sees this before they join." },
+  { t: "Everyone pays in.", d: "Each round, every member pays the same amount. No one person holds the money. A smart contract does." },
+  { t: "One person gets paid.", d: "Each round, one member gets the whole amount, in the order you joined. It ends when everyone has had a turn." },
 ];
 
 export default function Landing() {
@@ -31,16 +31,16 @@ export default function Landing() {
       {/* Opening */}
       <section className="grid items-center gap-10 pb-16 pt-8 md:grid-cols-[1.15fr_1fr] md:pt-16">
         <div className="rise">
-          <p className="text-[15px] font-semibold text-forest">One savings product, everywhere</p>
+          <p className="text-[15px] font-semibold text-forest">Group savings</p>
           <h1 className="t-display mt-5">
-            People everywhere<br /><em className="font-normal">save together.</em>
+            Save together with<br /><em className="font-normal">people you trust.</em>
           </h1>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-            Start an orbit with people you trust. Everyone puts in the same amount each round, and each round one member takes the pot — wherever they live, with nobody left holding the cash.
+            Everyone pays the same amount each round, and one person gets the whole amount. Then the next person does, until everyone has had a turn. It works across countries, and nobody has to hold the cash.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-5">
-            <LinkButton href="/onboard">Start or join an orbit</LinkButton>
-            <span className="text-sm text-muted">Sign in with your face or fingerprint.</span>
+            <LinkButton href="/onboard">Get started</LinkButton>
+            <span className="text-sm text-muted">No password. You sign in with a passkey.</span>
           </div>
         </div>
         <div className="relative">
@@ -49,17 +49,17 @@ export default function Landing() {
           ]}>
             <p className="t-label">Round 3 of 6</p>
             <p className="num mt-2 font-serif text-4xl text-forest">$1,200</p>
-            <p className="mt-1 text-xs text-muted">to Sam this Friday</p>
+            <p className="mt-1 text-xs text-muted">goes to Sam on Friday</p>
           </Ring>
-          <p className="mt-4 text-center text-xs text-olive">Illustration. Six members, $200 each, shown in your own currency in the app.</p>
+          <p className="mt-4 text-center text-xs text-olive">Example: six people paying $200 each.</p>
         </div>
       </section>
 
-      {/* Where the idea comes from — background, not product vocabulary */}
+      {/* Where the idea comes from. Background only, not product vocabulary */}
       <section className="rule grid gap-4 py-12 md:grid-cols-[1fr_1.4fr] md:gap-10">
         <h2 className="t-section">Where it comes from</h2>
         <p className="text-[15px] leading-relaxed text-muted">
-          People have saved this way for centuries, under many names — {TRADITIONS.map((t) => t.term).join(", ")}. Orbit is one global product built on that shared practice: the same rules, the same record and the same experience for every member, in any country.
+          People have saved like this for centuries. You might know it as {TRADITIONS.map((t) => t.term).join(", ")}, or something else. Orbit is the same idea, with the same rules for everyone wherever they live.
         </p>
       </section>
 
@@ -76,18 +76,18 @@ export default function Landing() {
         </dl>
       </section>
 
-      {/* Trust — the honest part */}
+      {/* What happens when someone misses a payment */}
       <section className="rule grid gap-6 py-12 md:grid-cols-[1fr_1.4fr] md:gap-10 md:py-16">
         <h2 className="t-section text-[1.75rem] text-balance">What happens when someone doesn't pay</h2>
         <div className="space-y-6 text-[17px] leading-relaxed">
-          <p>Everyone sets aside one contribution when they join. If a payment is missed, that money covers it, and the missed payment is written to the member's record — a record every future orbit can read.</p>
-          <p className="text-muted">It covers one missed round per person, not unlimited ones. If someone misses twice, the orbit pauses and everyone can take back what's theirs. We'd rather tell you that now.</p>
-          <p className="text-muted">You never need a crypto wallet or to buy anything to pay network fees. Amounts show in your own currency; the money itself is held in digital dollars (USDC).</p>
+          <p>Everyone locks a deposit the size of one payment when they join. If someone misses a payment, their deposit pays it. The miss is also added to their history, which other orbits can see.</p>
+          <p className="text-muted">A deposit only covers one missed payment. If someone misses again, payouts stop and everyone gets back what's left. We'd rather you know that up front.</p>
+          <p className="text-muted">You don't need a crypto wallet, and we pay the network fees. You see amounts in your own currency, but the money is held in USDC, a digital dollar.</p>
         </div>
       </section>
 
       <footer className="rule flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-muted">
-        <span>Orbit runs on the Stellar test network with test dollars. Not real money.</span>
+        <span>Orbit runs on the Stellar test network. It uses test money, not real money.</span>
         <a className="text-forest underline decoration-forest/30 underline-offset-4" href="https://github.com/lawrxxx/orbit">Source</a>
       </footer>
     </div>

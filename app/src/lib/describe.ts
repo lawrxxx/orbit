@@ -5,14 +5,14 @@ export function describe(h: HistoryItem, name: (a: string) => string, local: (n:
   const amt = h.amount != null ? local(h.amount) : "";
   switch (h.kind) {
     case "circle_created": return `${who} started ORBIT-${h.circleId}`;
-    case "member_joined": return `${who} joined and set aside ${amt}`;
-    case "circle_started": return `ORBIT-${h.circleId} began`;
+    case "member_joined": return `${who} joined and locked a ${amt} deposit`;
+    case "circle_started": return `ORBIT-${h.circleId} started its first round`;
     case "contributed": return `${who} paid ${amt} for round ${(h.round ?? 0) + 1}`;
-    case "collateral_used": return `${who} missed round ${(h.round ?? 0) + 1} — their set-aside covered ${amt}`;
-    case "circle_defaulted": return `Payouts paused in round ${(h.round ?? 0) + 1}: a miss couldn't be covered`;
-    case "payout": return `${who} received the pot, ${amt}`;
+    case "collateral_used": return `${who} missed round ${(h.round ?? 0) + 1}. Their deposit covered ${amt}`;
+    case "circle_defaulted": return `Payouts paused in round ${(h.round ?? 0) + 1}. A missed payment had no deposit left to cover it`;
+    case "payout": return `${who} received the ${amt} payout`;
     case "refund": return `${amt} returned to ${who}`;
-    case "circle_closed": return `ORBIT-${h.circleId} completed`;
+    case "circle_closed": return `ORBIT-${h.circleId} closed`;
     default: return h.kind;
   }
 }

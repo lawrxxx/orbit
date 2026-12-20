@@ -94,7 +94,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       const kit = await getKit();
       const r = await kit.connectWallet({ prompt: true });
-      if (!r) throw new Error("No wallet found for that passkey");
+      if (!r) throw new Error("We couldn't find an Orbit wallet for that passkey. Try the passkey you used to sign up.");
       update({ mode: "passkey", address: r.contractId, name: "", currency, credentialId: r.credentialId });
     } finally {
       setBusy(null);
@@ -106,7 +106,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       const kp = Keypair.random();
       const fb = await fetch(`https://friendbot.stellar.org/?addr=${kp.publicKey()}`);
-      if (!fb.ok) throw new Error("Friendbot failed — try again");
+      if (!fb.ok) throw new Error("We couldn't set up your test account. Try again in a minute.");
       // Trustline so a G-account can hold testnet USDC.
       const horizon = new Horizon.Server(config.horizonUrl);
       const acct = await horizon.loadAccount(kp.publicKey());
@@ -124,7 +124,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const invoke = useCallback(
     async (method: string, args: Record<string, unknown>): Promise<InvokeResult> => {
-      if (!session) throw new Error("Sign in first");
+      if (!session) throw new Error("Sign in first.");
       if (session.mode === "testkey") {
         const kp = Keypair.fromSecret(session.secret!);
         const client = new Client({
@@ -146,7 +146,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         let r = await kit.connectWallet().catch(() => null);
         if (!r || r.contractId !== session.address)
           r = await kit.connectWallet(session.credentialId ? { credentialId: session.credentialId } : { prompt: true });
-        if (!r || r.contractId !== session.address) throw new Error("Couldn't reconnect your passkey wallet");
+        if (!r || r.contractId !== session.address) throw new Error("We couldn't reconnect your passkey. Sign out and sign in again.");
       }
       const client = new Client({
         contractId: config.orbitContractId,
@@ -162,10 +162,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const requestUsdc = useCallback(async () => {
-    if (!session) throw new Error("Sign in first");
+    if (!session) throw new Error("Sign in first.");
     const r = await fetch("/api/faucet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: session.address }) });
     const j = await r.json();
-    if (!r.ok) throw new Error(j.error ?? "Faucet failed");
+    if (!r.ok) throw new Error(j.error ?? "We couldn't add test USDC. Try again in a minute.");
     return j;
   }, [session]);
 

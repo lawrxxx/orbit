@@ -23,8 +23,8 @@ async function user(browser, name, cur) {
   await page.click(`[role=radio]:has-text("${cur}")`);
   await page.click('button:has-text("Create passkey")');
   await page.waitForURL('**/home', { timeout: 120000 });
-  await page.click('button:has-text("Get test USDC")');
-  await page.waitForSelector('text=test USDC added', { timeout: 90000 });
+  await page.click('button:has-text("Add test USDC")');
+  await page.waitForSelector('text=test USDC to your wallet', { timeout: 90000 });
   log(name, 'ready');
   PAGES.push(page);
   return page;
@@ -58,7 +58,7 @@ let PAGES=[];
   await ada.click('[role=radio]:has-text("2 min (demo)")');
   await ada.click('button:has-text("Review")');
   await ada.screenshot({ path: SHOTS + '/2-create.png', fullPage: true });
-  await ada.click('button:has-text("Create & set aside")');
+  await ada.click('button:has-text("Create and lock")');
   await ada.waitForURL('**/c/**', { timeout: 150000 });
   const url = ada.url().split('?')[0];
   log('circle', url);
@@ -68,7 +68,7 @@ let PAGES=[];
     await p.waitForSelector('text=Before you join', { timeout: 60000 });
     if (p === lupe) await p.screenshot({ path: SHOTS + '/3-join-rules.png' });
     await p.check('input[type=checkbox]');
-    await act(p, 'Join & set aside', "You're in");
+    await act(p, 'Join and lock', "You're in");
   }
   await ada.goto(url);
   await ada.waitForSelector('button:has-text("Start orbit"):not([disabled])', { timeout: 60000 });
@@ -81,9 +81,9 @@ let PAGES=[];
   log('waiting for deadline (raj misses)…');
   await lupe.waitForTimeout(130000);
   await lupe.reload();
-  await lupe.waitForSelector('text=The deadline passed.', { timeout: 60000 });
+  await lupe.waitForSelector('text=The deadline has passed.', { timeout: 60000 });
   await lupe.screenshot({ path: SHOTS + '/5-deadline.png', fullPage: true });
-  await act(lupe, 'Release', 'Pot released');
+  await act(lupe, 'Send ', 'Payout sent');
   await lupe.screenshot({ path: SHOTS + '/6-covered.png', fullPage: true });
   // Rounds 2, 3: everyone pays
   for (let r = 2; r <= 3; r++) {
@@ -91,11 +91,11 @@ let PAGES=[];
       await p.goto(url); await p.waitForSelector('button:has-text("Pay ")', { timeout: 60000 });
       await act(p, 'Pay ', 'Paid.');
     }
-    await raj.goto(url); await raj.waitForSelector('button:has-text("Release")', { timeout: 60000 });
-    await act(raj, 'Release', 'Pot released');
+    await raj.goto(url); await raj.waitForSelector('button:has-text("Send ")', { timeout: 60000 });
+    await act(raj, 'Send ', 'Payout sent');
   }
-  await ada.goto(url); await ada.waitForSelector('button:has-text("Finish & return collateral")', { timeout: 60000 });
-  await act(ada, 'Finish & return collateral', 'Settled.');
+  await ada.goto(url); await ada.waitForSelector('button:has-text("Close and return deposits")', { timeout: 60000 });
+  await act(ada, 'Close and return deposits', 'Orbit closed.');
   await ada.screenshot({ path: SHOTS + '/7-closed.png', fullPage: true });
   await raj.goto(BASE + '/profile');
   await raj.waitForTimeout(4000);

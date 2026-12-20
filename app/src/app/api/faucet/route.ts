@@ -12,15 +12,15 @@ const recent = new Map<string, number>();
 
 export async function POST(req: Request) {
   const secret = process.env.TREASURY_SECRET;
-  if (!secret) return NextResponse.json({ error: "Faucet not configured (TREASURY_SECRET missing)" }, { status: 503 });
+  if (!secret) return NextResponse.json({ error: "Test USDC isn't available on this server right now." }, { status: 503 });
   let address = "";
   try {
     address = String((await req.json()).address ?? "");
   } catch {}
   if (!StrKey.isValidContract(address) && !StrKey.isValidEd25519PublicKey(address))
-    return NextResponse.json({ error: "Invalid address" }, { status: 400 });
+    return NextResponse.json({ error: "That wallet address isn't valid." }, { status: 400 });
   const last = recent.get(address) ?? 0;
-  if (Date.now() - last < 60_000) return NextResponse.json({ error: "Please wait a minute between requests" }, { status: 429 });
+  if (Date.now() - last < 60_000) return NextResponse.json({ error: "You just got test USDC. Wait a minute and try again." }, { status: 429 });
 
   const server = new rpc.Server(config.rpcUrl);
   const kp = Keypair.fromSecret(secret);
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const sim = await server.simulateTransaction(balTx);
     if (rpc.Api.isSimulationSuccess(sim) && sim.result) {
       const bal = Number(scValToNative(sim.result.retval)) / 1e7;
-      if (bal >= MAX_BALANCE) return NextResponse.json({ error: `You already have ${bal} USDC` }, { status: 400 });
+      if (bal >= MAX_BALANCE) return NextResponse.json({ error: `You already have ${bal} test USDC, which is plenty to try Orbit.` }, { status: 400 });
     }
     const acct = await server.getAccount(kp.publicKey());
     const tx = new TransactionBuilder(acct, { fee: "1000000", networkPassphrase: config.networkPassphrase })
@@ -58,6 +58,6 @@ export async function POST(req: Request) {
     recent.set(address, Date.now());
     return NextResponse.json({ hash: sent.hash, amount: GRANT });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Faucet error" }, { status: 500 });
+    return NextResponse.json({ error: `We couldn't send test USDC (${e instanceof Error ? e.message : "unknown error"}). Nothing was sent.` }, { status: 500 });
   }
 }

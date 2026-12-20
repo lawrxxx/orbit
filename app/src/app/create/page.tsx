@@ -19,7 +19,7 @@ const RHYTHMS = [
   { label: "5 min (demo)", secs: 300 },
 ];
 const H = "t-title";
-const STEPS = ["Name", "Amount & rhythm", "Review"];
+const STEPS = ["Name", "Amount", "Review"];
 
 export default function CreatePage() {
   const { session, invoke } = useWallet();
@@ -50,7 +50,7 @@ export default function CreatePage() {
         const c = (await readClient().get_circle({ circle_id: i })).result;
         if (c.creator === session.address) { id = i; break; }
       }
-      toast({ kind: "ok", text: `Your orbit is open. You're first in line — now invite your people.`, hash });
+      toast({ kind: "ok", text: `Your orbit is ready. Now invite people to join.`, hash });
       router.push(`/c/${id}?created=1`);
     } catch (e) {
       toast({ kind: "err", text: explainError(e) });
@@ -72,26 +72,26 @@ export default function CreatePage() {
       <div key={step} className="rise mt-8">
         {step === 0 && (
           <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) setStep(1); }}>
-            <h1 className={H}>Name your orbit.</h1>
-            <p className="mt-3 text-muted">Members see this name when you invite them.</p>
+            <h1 className={H}>Name your orbit</h1>
+            <p className="mt-3 text-muted">People see this name when you invite them.</p>
             <label className="mt-10 block" htmlFor="cname"><span className="t-label">Orbit name</span></label>
-            <input id="cname" autoFocus className="field" placeholder="e.g. Family savings" value={name} maxLength={48} onChange={(e) => setName(e.target.value)} />
+            <input id="cname" autoFocus className="field" placeholder="Family savings" value={name} maxLength={48} onChange={(e) => setName(e.target.value)} />
             <Button wide className="mt-10" disabled={!name.trim()}>Continue</Button>
           </form>
         )}
 
         {step === 1 && (
           <div>
-            <h1 className={H}>How much, how often?</h1>
-            <label className="mt-10 block" htmlFor="amt"><span className="t-label">Each member puts in</span></label>
+            <h1 className={H}>How much, and how often?</h1>
+            <label className="mt-10 block" htmlFor="amt"><span className="t-label">Each member pays</span></label>
             <div className="flex items-baseline border-b border-sand-deep focus-within:border-forest">
               <input id="amt" className="num w-full bg-transparent py-2 font-serif text-[2.5rem] leading-none text-charcoal outline-none" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
               <span className="text-olive">USDC</span>
             </div>
-            <p className="num mt-2 h-5 text-sm text-muted">{cur !== "USD" && amt > 0 ? `About ${L(amt)} at a fixed reference rate` : ""}</p>
+            <p className="num mt-2 h-5 text-sm text-muted">{cur !== "USD" && amt > 0 ? `About ${L(amt)} (estimate, not a live rate)` : ""}</p>
 
             <div className="mt-10 flex items-baseline justify-between">
-              <label className="t-label" htmlFor="members">Members, including you</label>
+              <label className="t-label" htmlFor="members">People, including you</label>
               <span className="num font-serif text-2xl text-forest">{members}</span>
             </div>
             <input id="members" type="range" min={3} max={10} value={members} onChange={(e) => setMembers(Number(e.target.value))} className="mt-3 w-full accent-[#183d32]" />
@@ -105,22 +105,22 @@ export default function CreatePage() {
 
         {step === 2 && (
           <div>
-            <h1 className={H}>Here's what you're agreeing to.</h1>
+            <h1 className={H}>Check the details</h1>
             <p className="mt-4 text-[17px] leading-relaxed">
-              {members} people each put in <b className="num">{L(amt)}</b> {durationLabel(secs)}. Every round, one person receives <b className="num">{L(amt * members)}</b>, in the order people join. You're first.
+              {members} people each pay <b className="num">{L(amt)}</b> {durationLabel(secs)}. Each round, one person gets the full <b className="num">{L(amt * members)}</b>. People are paid in the order they join, so you go first.
             </p>
             <div className="mt-8">
-              <Line k="Your contribution" v={`${L(amt)} ${durationLabel(secs)}`} />
+              <Line k="You pay" v={`${L(amt)} ${durationLabel(secs)}`} />
               <Line k="Rounds" v={members} />
               <Line k="You receive" v={`${L(amt * members)}, round 1`} />
-              <Line k="Set aside now" v={<span>{L(amt)} <span className="text-muted">({formatUsdc(amt)})</span></span>} strong />
+              <Line k="Deposit, locked now" v={<span>{L(amt)} <span className="text-muted">({formatUsdc(amt)})</span></span>} strong />
             </div>
             <div className="mt-8">
-              <Note tone="clay" title="About the amount set aside">
-                Everyone, you included, sets aside one contribution when joining. If someone misses a deadline, theirs covers it and the miss goes on their record. Unused, it comes back at the end. It covers one missed round per person — not unlimited protection.
+              <Note tone="clay" title="About the deposit">
+                Everyone, you included, locks a deposit equal to one payment when they join. If someone misses a payment, their deposit pays it and the miss goes on their record. Unused deposits are returned when the orbit closes. Each deposit covers one missed payment, not more.
               </Note>
             </div>
-            <Button wide className="mt-10" pending={busy && "Confirming on Stellar…"} onClick={submit}>Create & set aside {L(amt)}</Button>
+            <Button wide className="mt-10" pending={busy && "Waiting for the network…"} onClick={submit}>Create and lock {L(amt)}</Button>
           </div>
         )}
         {step > 0 && !busy && <button className="mt-6 py-2 text-[15px] text-forest" onClick={() => setStep(step - 1)}>← Back</button>}

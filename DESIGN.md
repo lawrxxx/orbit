@@ -71,7 +71,7 @@ Keep the set small. If a pattern appears once, it lives in its screen.
   - `secondary`: sand fill with forest text, no outline.
   - `quiet`: underlined forest text link.
   - Disabled: sand fill and olive text, explicit, never a faded opacity.
-  - Pending: spinner plus a verb ("Confirming on Stellar…").
+  - Pending: spinner plus a verb ("Waiting for the network…").
 - **Input (`field`).** Underlined, no box, with a visible `t-label` above. Focus moves the underline to forest. Suffixes (such as USDC) sit inside the underline, right-aligned, in olive.
 - **Select.** A native `<select>` styled like `field`. Use it for long settings lists (country, currency) on settings screens.
 - **Options** (single choice, `role=radio`). Rows or a grid of rows with a radio mark.
@@ -85,7 +85,7 @@ Keep the set small. If a pattern appears once, it lives in its screen.
 - **Ring.** One arc per member.
   - States: received (forest), receiving (clay), paid (forest-soft), covered (olive, dashed), missed (clay-deep, dotted), waiting (sand-deep).
   - Used on the orbit detail screen. The landing page has one labelled illustration. Nowhere else.
-- **Toast.** Top-centre with a left rule. Its label is "Confirmed on Stellar", "Done" or "Not completed". It links to the receipt.
+- **Toast.** Top-centre with a left rule. Its label is "Confirmed", "Done" or "Didn't go through". It links to the receipt.
 
 ## Navigation
 

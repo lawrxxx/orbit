@@ -108,23 +108,21 @@ export function seatsFor(v: CircleView, me?: string, received?: (a: string) => b
 
 /** Dashboard lead for one orbit: a sentence, then a supporting line. */
 export function lead(v: CircleView, local: (n: number) => string, me?: string, name = (a: string) => a): { title: string; detail: string } {
-  const term = "orbit";
   const when = v.deadline ? relDay(v.deadline) : "";
-  const on = when.startsWith("in ") || when.endsWith("ago") ? when : `on ${when}`;
   switch (v.status) {
     case Status.Forming:
-      return { title: `Your ${term} is gathering.`, detail: `${v.members.length} of ${v.maxMembers} members have joined. It can start once three are in.` };
+      return { title: "Waiting for members.", detail: `${v.members.length} of ${v.maxMembers} have joined. You need at least 3 to start.` };
     case Status.Defaulted:
-      return { title: `Your ${term} is paused.`, detail: "A missed payment couldn't be covered by collateral. Members can settle it and take their money back." };
+      return { title: "Payouts are paused.", detail: "Someone missed a payment and had no deposit left to cover it. Any member can close the orbit and get their money back." };
     case Status.Completed:
-      return { title: "Everyone has had their turn.", detail: `Settle the ${term} to return unused collateral.` };
+      return { title: "Everyone has been paid out.", detail: "Close the orbit to get your deposit back." };
     case Status.Closed:
-      return { title: `This ${term} is complete.`, detail: "Collateral returned." };
+      return { title: "This orbit is closed.", detail: "Deposits have been returned." };
     case Status.Cancelled:
-      return { title: `This ${term} was cancelled.`, detail: "Collateral returned before it began." };
+      return { title: "This orbit was cancelled.", detail: "It never started. Deposits were returned." };
   }
-  if (v.recipient === me) return { title: "It's your turn.", detail: `${local(v.pot)} expected ${on}.` };
-  if (v.myPosition === v.round + 1) return { title: "You're up next.", detail: `${name(v.recipient!)} receives this round. Your ${local(v.pot)} follows.` };
-  if (v.isMember && !v.iPaid && !v.deadlinePassed) return { title: `${local(v.amount)} due ${when}.`, detail: `Round ${v.round + 1} of ${v.totalRounds}. The pot goes to ${name(v.recipient!)}.` };
-  return { title: `Round ${v.round + 1} of ${v.totalRounds}.`, detail: `${v.paid.length + v.covered.length} of ${v.totalRounds} have contributed.` };
+  if (v.recipient === me) return { title: "Your payout is this round.", detail: `You get ${local(v.pot)}. Any member can send it once everyone has paid, or after the deadline (${when}).` };
+  if (v.myPosition === v.round + 1) return { title: "You're up next.", detail: `${name(v.recipient!)} gets this round's payout. You get ${local(v.pot)} in the round after.` };
+  if (v.isMember && !v.iPaid && !v.deadlinePassed) return { title: `${local(v.amount)} due ${when}.`, detail: `Round ${v.round + 1} of ${v.totalRounds}. This round's payout goes to ${name(v.recipient!)}.` };
+  return { title: `Round ${v.round + 1} of ${v.totalRounds}.`, detail: `${v.paid.length + v.covered.length} of ${v.totalRounds} members have paid this round.` };
 }

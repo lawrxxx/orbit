@@ -30,11 +30,11 @@ export default function ActivityPage() {
     <Shell>
       <div className="max-w-[46rem]">
       <h1 className="t-title mt-4">Receipts</h1>
-      <p className="mt-3 max-w-[52ch] text-muted">Every line is a confirmed transaction on the Stellar test network. Tap one to see the public record.</p>
+      <p className="mt-3 max-w-[52ch] text-muted">Every payment you've made or received. Tap one to see its public receipt.</p>
 
-      {err && <p className="mt-10 text-clay-deep">We couldn't read the ledger just now. Try again in a moment.</p>}
-      {!items && !err && <p className="mt-10 text-muted">Reading the ledger…</p>}
-      {items?.length === 0 && <p className="mt-10 text-muted">Nothing in the last seven days — the network keeps recent activity for about a week.</p>}
+      {err && <p className="mt-10 text-clay-deep">We couldn't load your receipts. Your money is fine. Try again in a moment.</p>}
+      {!items && !err && <p className="mt-10 text-muted">Loading receipts…</p>}
+      {items?.length === 0 && <p className="mt-10 text-muted">Nothing in the last seven days. The network only keeps about a week of history.</p>}
 
       {[...byDay.entries()].map(([day, list]) => (
         <section key={day} className="mt-10">

@@ -12,9 +12,9 @@ export const readClient = () =>
 export const server = new rpc.Server(config.rpcUrl);
 
 export const STATUS_LABEL: Record<number, string> = {
-  [Status.Forming]: "Gathering",
-  [Status.Active]: "In progress",
-  [Status.Completed]: "Completed",
+  [Status.Forming]: "Waiting to start",
+  [Status.Active]: "Running",
+  [Status.Completed]: "Ready to close",
   [Status.Defaulted]: "Paused",
   [Status.Closed]: "Closed",
   [Status.Cancelled]: "Cancelled",
@@ -30,25 +30,28 @@ export const ERRORS: Record<number, string> = {
   6: "This orbit isn't running right now.",
   7: "Only the person who started the orbit can do that.",
   8: "You need at least 3 members to start.",
-  9: "That round isn't open.",
-  10: "The deadline for this round has passed.",
+  9: "That round isn't open for payments.",
+  10: "The deadline for this round has passed, so this payment can't be made. Your deposit will cover it when the payout is sent.",
   11: "You've already paid this round.",
-  12: "Not everyone has paid yet, and the deadline hasn't passed.",
-  13: "Amount must be greater than zero.",
-  14: "An orbit needs 3–10 members.",
-  15: "Round length is out of range.",
-  16: "Please check the name and savings term.",
-  17: "This orbit can't be closed yet.",
-  18: "Amount too large.",
+  12: "Not everyone has paid yet. You can send the payout once they have, or after the deadline.",
+  13: "Enter an amount above zero.",
+  14: "An orbit needs between 3 and 10 members.",
+  15: "Pick a different round length.",
+  16: "Check the orbit name. It may be too long.",
+  17: "This orbit can't be closed yet. It closes after everyone has been paid out, or after payouts pause.",
+  18: "That amount is too large.",
 };
 
 export function explainError(e: unknown): string {
   const s = e instanceof Error ? e.message : String(e);
   const m = s.match(/Error\(Contract, #(\d+)\)/) ?? s.match(/#(\d+)/);
-  if (m && ERRORS[Number(m[1])]) return ERRORS[Number(m[1])];
-  if (/resulting balance is not within the allowed range|balance/i.test(s)) return "Not enough USDC in your wallet.";
-  if (/NotAllowedError|cancel/i.test(s)) return "Passkey prompt was cancelled.";
-  return s.length > 180 ? s.slice(0, 180) + "…" : s;
+  if (m && ERRORS[Number(m[1])]) return `${ERRORS[Number(m[1])]} No money moved.`;
+  if (/resulting balance is not within the allowed range|balance/i.test(s)) return "You don't have enough USDC for this. No money moved. Add money and try again.";
+  if (/NotAllowedError|cancel/i.test(s)) return "You cancelled the passkey prompt. No money moved.";
+  if (/timeout|timed out|NOT_FOUND|PENDING|fetch|network/i.test(s)) return "We couldn't reach the Stellar network, so we can't confirm whether this went through. Check Receipts before trying again.";
+  if (/Transaction (FAILED|ERROR)/i.test(s)) return "The network rejected this transaction. No money moved. Try again in a moment.";
+  const short = s.length > 140 ? s.slice(0, 140) + "…" : s;
+  return `That didn't go through (${short}). Check Receipts to see whether anything moved before you try again.`;
 }
 
 export async function getCircle(id: number): Promise<Circle | null> {

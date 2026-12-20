@@ -41,25 +41,25 @@ function Onboard() {
       {signin ? (
         <div className="rise pt-10">
           <h1 className="t-title">Welcome back.</h1>
-          <p className="mt-3 text-muted">Use the passkey you created on this device.</p>
+          <p className="mt-3 text-muted">Use the passkey you made when you signed up.</p>
           <Button wide className="mt-10" pending={busy} onClick={() => run(() => connectPasskey(currency))}>Continue with passkey</Button>
-          <p className="mt-6 text-center text-sm text-muted">New here? <Link className="text-forest underline underline-offset-4" href="/onboard">Set up Orbit</Link></p>
+          <p className="mt-6 text-center text-sm text-muted">New here? <Link className="text-forest underline underline-offset-4" href="/onboard">Create an account</Link></p>
         </div>
       ) : (
         <div key={step} className="rise pt-10">
           {step === 0 && (
             <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) setStep(1); }}>
-              <h1 className="t-title">What should your orbit call you?</h1>
+              <h1 className="t-title">What's your name?</h1>
               <label htmlFor="name" className="mt-10 block"><span className="t-label">First name</span></label>
-              <input id="name" autoFocus className="field" placeholder="e.g. Sam" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} />
-              <p className="mt-3 text-sm text-muted">Only shown on your device. It is never written to the ledger.</p>
+              <input id="name" autoFocus className="field" placeholder="Sam" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} />
+              <p className="mt-3 text-sm text-muted">This stays on your device. It isn't stored on the blockchain.</p>
               <Button wide className="mt-10" disabled={!name.trim()}>Continue</Button>
             </form>
           )}
           {step === 1 && (
             <div>
               <h1 className="t-title">Where are you saving from?</h1>
-              <p className="mt-3 text-muted">Orbit works the same everywhere. This only sets which currency we show first.</p>
+              <p className="mt-3 text-muted">We use this to pick which currency to show you. Orbit works the same in every country.</p>
               <div className="mt-8">
                 <Options label="Country" value={country} onChange={(c: string) => { setCountry(c); setCurrency(COUNTRIES.find((x) => x.code === c)!.currency); }}
                   options={COUNTRIES.map((c) => ({ value: c.code, label: c.name }))} />
@@ -70,14 +70,14 @@ function Onboard() {
           {step === 2 && (
             <div>
               <h1 className="t-title">Show amounts in</h1>
-              <p className="mt-3 text-muted">You can change this any time.</p>
+              <p className="mt-3 text-muted">You can change this later.</p>
               <div className="mt-8">
                 <Options label="Display currency" value={currency} onChange={setCurrency}
                   options={(Object.keys(CURRENCIES) as Currency[]).map((c) => ({ value: c, label: <span className="num">{c}</span>, hint: CURRENCIES[c].label }))} />
               </div>
-              <div className="mt-8"><Note title={`Settles in ${SETTLEMENT.asset}`}>Every orbit holds and pays out digital dollars ({SETTLEMENT.asset}) on {SETTLEMENT.network}. Your display currency is an estimate at fixed reference rates, not a live price.</Note></div>
+              <div className="mt-8"><Note title={`Payments are in ${SETTLEMENT.asset}`}>All money in Orbit is held and paid in {SETTLEMENT.asset}, a digital dollar, on {SETTLEMENT.network}. Amounts in other currencies are estimates using fixed rates, not live prices.</Note></div>
               <Button wide className="mt-10" pending={busy} disabled={!name.trim()} onClick={() => run(() => createPasskey(name.trim(), currency, country))}>Create passkey</Button>
-              <p className="mt-4 text-center text-sm text-muted">Your phone will ask for your face or fingerprint. Network fees are covered for you.</p>
+              <p className="mt-4 text-center text-sm text-muted">Your device will ask for your face, fingerprint or PIN. We pay the network fees.</p>
             </div>
           )}
           {step > 0 && <button className="mt-6 py-2 text-[15px] text-forest" onClick={() => setStep(step - 1)}>← Back</button>}
@@ -87,9 +87,9 @@ function Onboard() {
             <button className="text-sm text-muted underline underline-offset-4" onClick={() => setAdvanced((a) => !a)}>Advanced</button>
             {advanced && (
               <div className="mt-4 space-y-4">
-                <Note title="Test key, no passkey">A throwaway testnet key kept in this browser. It pays its own test-network fees. Useful for trying Orbit as several people in different browser profiles.</Note>
-                <input className="field" placeholder="Display name" value={name} onChange={(e) => setName(e.target.value)} />
-                <Button tone="secondary" wide pending={busy} disabled={!name.trim()} onClick={() => run(() => createTestKey(name.trim(), currency, country))}>Create test key account</Button>
+                <Note title="Use a test key instead of a passkey">Creates a throwaway key saved in this browser. It pays its own test network fees. Handy for trying Orbit as several people in different browser profiles.</Note>
+                <input className="field" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+                <Button tone="secondary" wide pending={busy} disabled={!name.trim()} onClick={() => run(() => createTestKey(name.trim(), currency, country))}>Create test account</Button>
               </div>
             )}
           </div>

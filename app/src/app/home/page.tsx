@@ -50,7 +50,7 @@ export default function HomePage() {
     setFunding(true);
     try {
       const r = await requestUsdc();
-      toast({ kind: "ok", text: `${r.amount} test USDC added to your wallet.`, hash: r.hash });
+      toast({ kind: "ok", text: `Added ${r.amount} test USDC to your wallet.`, hash: r.hash });
       load();
     } catch (e) {
       toast({ kind: "err", text: explainError(e) });
@@ -66,7 +66,7 @@ export default function HomePage() {
 
   return (
     <Shell>
-      <p className="mt-4 text-muted">Good to see you, {session?.name || "friend"}.</p>
+      <p className="mt-4 text-muted">Hi, {session?.name || "there"}.</p>
       <div className="lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-20">
         <div>
           {circles == null && <div className="mt-8 h-56 animate-pulse bg-sand/60" />}
@@ -74,12 +74,12 @@ export default function HomePage() {
           {circles && !top && (
             <section className="rise mt-6">
               <h1 className="t-title">Start your first orbit.</h1>
-              <p className="mt-4 max-w-[46ch] text-lg leading-relaxed text-muted">Invite the people you already save with, or join theirs with an invite code.</p>
+              <p className="mt-4 max-w-[46ch] text-lg leading-relaxed text-muted">Save with people you trust. Start one and invite them, or join one with a code someone sent you.</p>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <LinkButton href="/create">Start an orbit</LinkButton>
                 <LinkButton href="/join" tone="quiet">Join with a code</LinkButton>
               </div>
-              {balance === 0 && <p className="mt-6 max-w-[46ch] text-sm text-muted">You'll need test dollars first. Joining sets aside one contribution.</p>}
+              {balance === 0 && <p className="mt-6 max-w-[46ch] text-sm text-muted">You'll need some test USDC first. Joining locks a deposit the size of one payment.</p>}
             </section>
           )}
         </div>
@@ -87,12 +87,12 @@ export default function HomePage() {
         <aside className="lg:pt-6">
           <section className="mt-12 border-t border-sand-deep pt-6 lg:mt-0 lg:border-t-0 lg:pt-0">
             <div className="flex items-baseline justify-between gap-4">
-              <h2 className="t-label">Available to save</h2>
+              <h2 className="t-label">Money available</h2>
               <button onClick={() => load()} className="text-sm text-forest underline decoration-forest/30 underline-offset-4">Refresh</button>
             </div>
-            <p className="t-figure mt-3">{balance == null ? "—" : local(balance)}</p>
+            <p className="t-figure mt-3">{balance == null ? "…" : local(balance)}</p>
             <p className="num mt-1.5 text-sm text-muted">{balance == null ? " " : `${balance.toFixed(2)} USDC on Stellar testnet`}</p>
-            <Button tone="secondary" size="sm" className="mt-5" onClick={faucet} pending={funding && "Adding…"}>Get test USDC</Button>
+            <Button tone="secondary" size="sm" className="mt-5" onClick={faucet} pending={funding && "Adding…"}>Add test USDC</Button>
           </section>
 
           {rest.length > 0 && (
@@ -111,7 +111,7 @@ export default function HomePage() {
 
           {past.length > 0 && (
             <section className="mt-12 border-t border-sand-deep pt-6">
-              <h2 className="t-section">Completed orbits</h2>
+              <h2 className="t-section">Past orbits</h2>
               <ul className="mt-2">{past.map((c) => <CircleRow key={c.id} v={c} me={me} local={local} name={name} />)}</ul>
             </section>
           )}
@@ -134,23 +134,23 @@ function Lead({ v, me, local, name }: { v: CircleView; me: string; local: (n: nu
 
       {v.status === Status.Forming && (
         <dl className="num mt-8 grid grid-cols-3 border-y border-sand-deep py-5">
-          <div><dt className="t-label">Members</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.members.length} <span className="text-base text-muted">of {v.maxMembers}</span></dd></div>
-          <div><dt className="t-label">Each puts in</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-olive">{durationLabel(v.roundSecs)}</dd></div>
-          <div><dt className="t-label">Each pot</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount * v.maxMembers)}</dd></div>
+          <div><dt className="t-label">Joined</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.members.length} <span className="text-base text-muted">of {v.maxMembers}</span></dd></div>
+          <div><dt className="t-label">Each pays</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-olive">{durationLabel(v.roundSecs)}</dd></div>
+          <div><dt className="t-label">Payout</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount * v.maxMembers)}</dd></div>
         </dl>
       )}
       {active && (
         <dl className="num mt-8 grid grid-cols-2 gap-y-5 border-y border-sand-deep py-5 sm:grid-cols-3">
-          <div><dt className="t-label">You put in</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-olive">{durationLabel(v.roundSecs)}</dd></div>
-          <div><dt className="t-label">Round</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.round + 1} <span className="text-base text-muted">of {v.totalRounds}</span></dd><dd className="mt-1 text-xs text-olive">pot {local(v.pot)}</dd></div>
+          <div><dt className="t-label">You pay</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-olive">{durationLabel(v.roundSecs)}</dd></div>
+          <div><dt className="t-label">Round</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.round + 1} <span className="text-base text-muted">of {v.totalRounds}</span></dd><dd className="mt-1 text-xs text-olive">payout {local(v.pot)}</dd></div>
           {myTurnRound && <div><dt className="t-label">Your payout</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.pot)}</dd><dd className="mt-1 text-xs text-olive">{myTurnRound <= v.round ? "received" : myTurnRound === v.round + 1 ? "this round" : `round ${myTurnRound}`}</dd></div>}
         </dl>
       )}
 
       <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <LinkButton href={`/c/${v.id}`}>{due ? `Pay ${local(v.amount)}` : v.canPayout ? "Release the pot" : v.status === Status.Completed ? "Settle & return collateral" : v.status === Status.Defaulted ? "Settle the orbit" : "Open orbit"}</LinkButton>
+        <LinkButton href={`/c/${v.id}`}>{due ? `Pay ${local(v.amount)}` : v.canPayout ? "Send the payout" : v.status === Status.Completed ? "Close and return deposits" : v.status === Status.Defaulted ? "Close the orbit" : "Open orbit"}</LinkButton>
         {due && v.deadline && <span className="text-sm text-muted">due {relDay(v.deadline)}</span>}
-        {due && <Link href={`/c/${v.id}`} className="text-sm text-forest underline decoration-forest/30 underline-offset-4">See the orbit</Link>}
+        {due && <Link href={`/c/${v.id}`} className="text-sm text-forest underline decoration-forest/30 underline-offset-4">View orbit</Link>}
       </div>
     </section>
   );

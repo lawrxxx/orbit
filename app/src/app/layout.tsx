@@ -7,9 +7,9 @@ const sans = Public_Sans({ variable: "--font-public", subsets: ["latin"] });
 const serif = Source_Serif_4({ variable: "--font-source-serif", subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
-  title: "Orbit — people everywhere save together.",
+  title: "Orbit: save together with people you trust",
   description:
-    "Orbit is a global savings product: a group puts in the same amount each round and one member takes the pot, kept honest by a shared ledger.",
+    "A group pays the same amount each round and one person gets the whole amount, until everyone has had a turn. Runs on Stellar.",
 };
 
 export const viewport: Viewport = { themeColor: "#f6f3ea", width: "device-width", initialScale: 1 };

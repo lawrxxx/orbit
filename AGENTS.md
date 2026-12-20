@@ -35,3 +35,6 @@ Read `DESIGN.md` before touching UI. In short:
 - Containers: `narrow` for forms, `wide` for dashboard/detail. Navigation is the bottom bar on mobile and inline in the header from `md` up.
 - The ring appears only on orbit detail and the labelled landing illustration.
 - Check mobile (390px) and desktop (1366px) screenshots after each UI change, then run `npm run ui-e2e`.
+
+## Copy
+Read `COPY_GUIDE.md` before writing UI text. Use plain words and short sentences, with no em dashes. Use one vocabulary: orbit, payment, payout, deposit, round. Every error says whether money moved.
