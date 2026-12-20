@@ -44,6 +44,7 @@ function Onboard() {
           <p className="mt-3 text-muted">Use the passkey you made when you signed up.</p>
           <Button wide className="mt-10" pending={busy} onClick={() => run(() => connectPasskey(currency))}>Continue with passkey</Button>
           <p className="mt-6 text-center text-sm text-muted">New here? <Link className="text-forest underline underline-offset-4" href="/onboard">Create an account</Link></p>
+          <p className="mt-3 text-center text-sm text-muted">Lost your device? <Link className="text-forest underline underline-offset-4" href="/recover">Use your backup passkey</Link></p>
         </div>
       ) : (
         <div key={step} className="rise pt-10">

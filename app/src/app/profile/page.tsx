@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Shell } from "@/components/Shell";
-import { Button, Line, Section, Select } from "@/components/ui";
+import { Button, Line, Note, Section, Select } from "@/components/ui";
 import { useWallet } from "@/lib/wallet";
 import { useToast } from "@/components/Toast";
-import { getReputation, type Reputation } from "@/lib/orbit";
+import { explainError, getReputation, type Reputation } from "@/lib/orbit";
 import { COUNTRIES, CURRENCIES, FX_AS_OF, SETTLEMENT, type Currency } from "@/lib/fx";
 import { config } from "@/lib/config";
 
@@ -70,6 +70,8 @@ export default function ProfilePage() {
             </p>
           </Section>
 
+          {session.mode === "passkey" && <Backup />}
+
           <Section title="Account">
             <Line k="Paid in" v={`${SETTLEMENT.asset} · ${SETTLEMENT.network}`} />
             <Line k="Sign-in" v={session.mode === "passkey" ? "Passkey on this device" : "Test key"} />
@@ -96,5 +98,79 @@ function Record({ rep }: { rep: Reputation | null }) {
       <Line k="Missed payments" v={<span className={rep && rep.strikes > 0 ? "text-clay-deep" : ""}>{n(rep?.strikes)}</span>} />
       <Line k="Orbits joined" v={n(rep?.circles_joined)} />
     </div>
+  );
+}
+
+/** Backup passkey: a second passkey that can sign on its own, so losing one device doesn't lose the wallet. */
+function Backup() {
+  const { addBackupPasskey, listBackups, removeBackup } = useWallet();
+  const toast = useToast();
+  const [backups, setBackups] = useState<{ ruleId: number; credentialId: string; code: string }[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const load = useCallback(() => listBackups().then(setBackups).catch(() => setBackups([])), [listBackups]);
+  useEffect(() => { load(); }, [load]);
+
+  async function add() {
+    setBusy("add");
+    try {
+      const { hash, code } = await addBackupPasskey();
+      setFresh(code);
+      await load();
+      toast({ kind: "ok", text: "Backup passkey added. Save your recovery code.", hash });
+    } catch (e) {
+      toast({ kind: "err", text: explainError(e) });
+    } finally {
+      setBusy(null);
+    }
+  }
+  async function remove(ruleId: number) {
+    setBusy("remove");
+    try {
+      const { hash } = await removeBackup(ruleId);
+      setFresh(null);
+      await load();
+      toast({ kind: "ok", text: "Backup passkey removed.", hash });
+    } catch (e) {
+      toast({ kind: "err", text: explainError(e) });
+    } finally {
+      setBusy(null);
+    }
+  }
+  const code = fresh ?? backups?.[0]?.code ?? null;
+  const download = (c: string) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([`Orbit recovery code\n\n${c}\n\nUse it at ${location.origin}/recover with your backup passkey.\nThis code can't move money on its own.\n`], { type: "text/plain" }));
+    a.download = "orbit-recovery.txt";
+    a.click();
+  };
+
+  return (
+    <Section title="Backup passkey">
+      {backups == null ? <p className="text-muted">Checking…</p> : backups.length === 0 ? (
+        <>
+          <p className="text-[15px] leading-relaxed text-charcoal">If you lose this device, you lose your wallet and the money in it. Orbit can't get it back for you. Add a backup passkey on another device or a security key.</p>
+          <Button className="mt-5" size="sm" pending={busy === "add" && "Waiting for the network…"} onClick={add}>Add a backup passkey</Button>
+          <p className="mt-3 text-xs text-muted">Your browser will ask where to save the new passkey. Pick a different device, like your phone or a security key. You'll then approve with your current passkey.</p>
+        </>
+      ) : (
+        <>
+          <p className="text-[15px] leading-relaxed text-charcoal">Your wallet has a backup passkey. Either passkey can sign on its own.</p>
+          {code && (
+            <div className="mt-5">
+              <Note tone="clay" title="Your recovery code">
+                On a new device you need this code and your backup passkey. Keep the code somewhere you can reach without this device, like email or a password manager. It can't move money on its own.
+                <p className="num mt-3 break-all rounded-[var(--radius-control)] bg-ivory p-3 font-mono text-xs text-charcoal" data-testid="recovery-code">{code}</p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <Button size="sm" tone="secondary" onClick={() => navigator.clipboard.writeText(code).then(() => toast({ kind: "ok", text: "Recovery code copied." }))}>Copy code</Button>
+                  <Button size="sm" tone="quiet" onClick={() => download(code)}>Download</Button>
+                </div>
+              </Note>
+            </div>
+          )}
+          <button className="mt-5 text-sm text-clay-deep underline decoration-clay/40 underline-offset-4" disabled={!!busy} onClick={() => remove(backups[0].ruleId)}>{busy === "remove" ? "Removing…" : "Remove backup passkey"}</button>
+        </>
+      )}
+    </Section>
   );
 }

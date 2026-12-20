@@ -29,7 +29,7 @@ All three passed on 2026-12-20 against the contract above. Every adversarial tes
 | F-07 | **Medium** | Orbit name was stored on-chain in plain text | **Fixed in app** | `ui-e2e` checks the name arrives through the invite link |
 | F-08 | Medium | A paused (`Defaulted`) orbit stops for everyone; there is no way to skip the defaulter and continue | Open, by design | `defaulted_orbit_refunds_current_round_once` |
 | F-09 | Medium | Persistent storage TTL is 14 days; a round can last up to 90 days | Open, operational | none (see below) |
-| F-10 | Medium | Lost passkey means a lost wallet | Open, recovery design below | none |
+| F-10 | Medium | Lost passkey means a lost wallet | **Mitigated**: backup passkey recovery built; guardian recovery not built | `npm run recovery-e2e` (testnet) |
 | F-11 | Low | Test-key mode keeps a testnet secret key in `localStorage` | Open, testnet only | none |
 | F-12 | Low | Relay rate limit is per server instance and in memory | Open | none |
 
@@ -121,16 +121,40 @@ When a missed payment can't be covered, the orbit moves to `Defaulted`. Anyone c
 
 Orbit data is in Soroban persistent storage, extended by 14 days when touched. A 90-day round with no activity could let entries expire. Expired persistent entries are archived, not deleted, and can be restored with a `RestoreFootprint` transaction, so money isn't lost, but calls fail until someone restores them. **Mitigation for production:** a keeper job that extends TTL for active orbits, or capping round length at the TTL.
 
-### F-10 Passkey loss and account recovery (Medium, open)
+### F-10 Passkey loss and account recovery (Medium, mitigated)
 
-Each passkey wallet is a smart account with **one** passkey signer. If the device and its synced passkey are lost, the wallet and anything in it are lost. Orbit has no admin key and can't recover it, which is deliberate.
+Each passkey wallet starts as a smart account with **one** passkey signer. If that passkey is lost, the wallet and anything in it are lost. Orbit has no admin key and can't recover it, which is deliberate.
 
-**Recovery design (not yet built):**
-1. After the first deposit, prompt the user to add a **second passkey** on another device (smart-account-kit supports adding signers to a smart wallet). Either passkey can sign.
-2. Optional **guardian recovery**: the user names 2 or 3 people they trust (often fellow orbit members). A recovery policy on the smart account lets a majority of guardians add a new signer after a delay of, say, 72 hours, during which the existing passkey can cancel. Guardians can't move money; they can only add a signer.
-3. No server-held keys, no email reset, no Orbit admin signer. Private keys never leave the user's authenticator.
+**Built: backup passkey** (Profile → Backup passkey, and Sign in → "Use your backup passkey").
 
-Until this ships, the app should tell users to keep passkeys synced (iCloud Keychain, Google Password Manager) and should not be used for meaningful amounts.
+- **How it works:** the user creates a second passkey, ideally on another device or a security key. The wallet gets a new `Default` context rule whose only signer is that passkey. The main passkey approves the change.
+- **Why a separate rule:** in this account contract, a rule with no policies needs *all* its signers. Adding the backup to the main rule would have made both passkeys required for every payment. In separate rules, either passkey signs alone.
+- **Recovery code:** the app shows a recovery code to copy or download. It holds only public data: the wallet address, the backup's rule id, credential id and public key, and the wallet's creation record (all readable on-chain).
+- **What a new device needs:** the code and the backup passkey. The smart-account kit then:
+  - asks for a fresh signature from the backup passkey;
+  - re-verifies the wallet's creation on-chain;
+  - checks that the backup is a live signer on that rule.
+- **What a stolen code can do:** nothing without the passkey.
+- **Removing it:** either passkey can remove the backup (`remove_context_rule`). After removal, recovery with it fails.
+- **Sponsored fees:** the relay pays fees for `add_context_rule` and `remove_context_rule` only:
+  - on contracts running the approved wallet WASM;
+  - only when every auth entry belongs to that same wallet.
+  
+  It refuses `execute`, `upgrade` and any other wallet call.
+- **Tested on testnet:** `scripts/recovery-e2e.cjs` runs this with virtual authenticators:
+  - device A adds a backup;
+  - device B has *only* the backup and empty storage. It recovers the same wallet and signs a real `create_circle` that locks USDC;
+  - device A's main passkey still signs alone;
+  - device A removes the backup, and recovery with it then fails.
+  
+  Transactions: add [`97b75eea…`](https://stellar.expert/explorer/testnet/tx/97b75eea160dd3769af9005ec831c8cf5959f2ad2f056b4d3cc0a528c7a931d4), backup signs [`ea037fea…`](https://stellar.expert/explorer/testnet/tx/ea037fea65118707fdd21472d442ecb6638ef452a0e42cd460ffeb0819ba39da), main signs [`153fa109…`](https://stellar.expert/explorer/testnet/tx/153fa10969dbf1adde5d502b3ed2dd3e003b4f550a6e9eaa3a7ae4bab57466eb), remove [`d4f5e430…`](https://stellar.expert/explorer/testnet/tx/d4f5e4307e0b8beb595a1591f006da4a6f4277f942af4fb46960be1d62367072).
+
+**Limits:**
+- **The code is required.** If the user loses both the device and the recovery code, the backup passkey alone can't find the wallet in this version.
+- **A backup is a full key.** It can do anything the main passkey can, including removing the main passkey. Users must guard it the same way.
+- **Only the signup device can add a backup.** It needs the wallet's creation record, which lives in that browser's storage. A device that signed in later shows an error instead.
+- **Dropped backups are allowed.** Browser passkey managers may let a user cancel creation or save the backup on the same device. Nothing stops that, and it gives no protection. The UI asks for a different device.
+- **Not built: guardian recovery.** In this design, trusted people approve a new signer after a delay, and the existing passkey can cancel during the delay. It needs a custom policy contract and its own audit.
 
 ### F-11 Test-key mode (Low, testnet only)
 

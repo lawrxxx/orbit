@@ -4,7 +4,10 @@
 // Scope is deliberately narrow — the sponsor key only ever pays fees for:
 //   1. invokeContract on the Orbit contract (allowlisted methods), or
 //   2. createContractV2 of the smart-account WASM by the kit's shared deployer
-//      (= creating a new passkey wallet).
+//      (= creating a new passkey wallet), or
+//   3. add_context_rule / remove_context_rule on a passkey wallet running the
+//      approved wallet WASM, authorised by that wallet itself (= adding or
+//      removing a backup passkey). Nothing else on a wallet is sponsored.
 // Auth entries using source-account credentials are rejected, so the sponsor
 // account can never be made to authorize anything itself (e.g. a transfer).
 import { NextResponse } from "next/server";
@@ -12,6 +15,7 @@ import { Address, Keypair, Operation, TransactionBuilder, rpc, xdr } from "@stel
 import { config } from "@/lib/config";
 
 const ORBIT_METHODS = new Set(["create_circle", "join", "start", "contribute", "payout", "close_circle", "leave", "claim"]);
+const WALLET_METHODS = new Set(["add_context_rule", "remove_context_rule"]);
 const SHARED_DEPLOYER = "GAAH4OT36RRCCAGKARGPN2HLHT2NOBVFHO4GUHA6CF7UKQ4MMV24WQ4N";
 const MAX_FEE_STROOPS = 50_000_000; // 5 XLM hard cap per tx
 const WINDOW_MS = 60_000;
@@ -23,7 +27,27 @@ const fail = (error: string, status = 400, errorCode = "INVALID_PARAMS") =>
 
 const hex = (h: any) => Buffer.from(h?.value ?? h).toString("hex");
 
-function validate(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): string | null {
+async function walletWasmHash(server: rpc.Server, id: string): Promise<string | null> {
+  try {
+    const inst = await server.getContractData(id, xdr.ScVal.scvLedgerKeyContractInstance());
+    const exe = (inst.val as any).contractData.val.instance.executable;
+    return exe.type === "contractExecutableWasm" ? hex(exe.wasmHash) : null;
+  } catch {
+    return null;
+  }
+}
+
+function authAddress(a: xdr.SorobanAuthorizationEntry): string | null {
+  try {
+    const c = (a as any).credentials;
+    const creds = c.address ?? c.addressV2 ?? c.value;
+    return Address.fromScAddress(creds.address).toString();
+  } catch {
+    return null;
+  }
+}
+
+async function validate(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], server: rpc.Server): Promise<string | null> {
   for (const a of auth) {
     const t = (a as any).credentials.type as string;
     if (t !== "sorobanCredentialsAddress" && t !== "sorobanCredentialsAddressV2") return "Only address-credential auth is sponsored";
@@ -33,7 +57,12 @@ function validate(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[])
     const ic = f.invokeContract;
     const target = Address.fromScAddress(ic.contractAddress).toString();
     const fn = String(ic.functionName);
-    if (target !== config.orbitContractId) return "Only Orbit calls are sponsored";
+    if (target !== config.orbitContractId) {
+      if (!WALLET_METHODS.has(fn)) return "Only Orbit calls are sponsored";
+      if ((await walletWasmHash(server, target)) !== config.accountWasmHash) return "Only Orbit passkey wallets are sponsored";
+      if (auth.length === 0 || auth.some((a) => authAddress(a) !== target)) return "A wallet can only change its own signers";
+      return null;
+    }
     if (!ORBIT_METHODS.has(fn)) return `Method ${fn} is not sponsored`;
     return null;
   }
@@ -70,10 +99,10 @@ export async function POST(req: Request) {
   } catch {
     return fail("Invalid XDR", 400, "INVALID_XDR");
   }
-  const reason = validate(func, auth);
+  const server = new rpc.Server(config.rpcUrl);
+  const reason = await validate(func, auth, server);
   if (reason) return fail(reason, 403, "UNAUTHORIZED");
 
-  const server = new rpc.Server(config.rpcUrl);
   const kp = Keypair.fromSecret(secret);
   try {
     const source = await server.getAccount(kp.publicKey());

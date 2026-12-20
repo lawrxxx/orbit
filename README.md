@@ -77,6 +77,10 @@ flowchart LR
 Events: `circle_created`, `member_joined`, `circle_started`, `contributed`, `collateral_used`, `circle_defaulted`, `payout`, `refund`, `owed`, `claimed`, `member_left`, `circle_closed`.
 Errors are typed (`Error` enum, codes 1–18), and the app maps each one to plain English.
 
+### Backup passkey
+
+A lost passkey means a lost wallet, and Orbit has no master key. From Profile, members can add a **backup passkey**. It goes into its own rule on the smart wallet, so either passkey can sign alone. The app gives a recovery code that holds only public data. On a new device, "Use your backup passkey" plus the code brings the wallet back, after the kit verifies everything on-chain. `npm run recovery-e2e` tests this on testnet. Details and limits are in [SECURITY_AUDIT.md](SECURITY_AUDIT.md#f-10-passkey-loss-and-account-recovery-medium-mitigated).
+
 ## Proof: real testnet transactions
 
 Script run (`npm run e2e`, G-accounts, 1 USDC rounds, 1-payment deposit, orbit #1 on the current contract):

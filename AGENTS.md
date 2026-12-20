@@ -14,7 +14,7 @@ Guidance for AI agents and humans contributing to this repo.
 - Contract changes need tests: run `cargo test` in `contracts/`. Keep the `held == token balance` invariant assertions.
 - After a contract redeploy, update the id in `.env.example`, `app/src/lib/config.ts`, `scripts/lib.ts`, README, then regenerate the bindings.
 - Use checked arithmetic (`add`/`sub`/`inc` helpers) and emit an event for every state change.
-- `/api/relay` must stay narrowly scoped: Orbit methods + smart-wallet deploys only, with no source-account auth.
+- `/api/relay` must stay narrowly scoped: Orbit methods, smart-wallet deploys, and `add_context_rule`/`remove_context_rule` on an approved-WASM wallet authorised by that wallet itself (backup passkeys). No source-account auth.
 - Next.js 16 differs from older versions. Read `node_modules/next/dist/docs/` before using unfamiliar APIs.
 
 ## Commands
