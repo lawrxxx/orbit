@@ -1,14 +1,27 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Ticket, Droplets, RefreshCcw } from "lucide-react";
 import { Shell } from "@/components/Shell";
+import { Ring } from "@/components/Ring";
+import { Button, LinkButton, Section } from "@/components/ui";
 import { Money, useLocal } from "@/components/Money";
 import { useWallet } from "@/lib/wallet";
 import { useToast } from "@/components/Toast";
 import { explainError, getRound, listCircles, usdcBalance, STATUS_LABEL, Status } from "@/lib/orbit";
-import { headline, toView, relDay, type CircleView } from "@/lib/view";
+import { lead, toView, seatsFor, relDay, type CircleView } from "@/lib/view";
 import { useNames } from "@/lib/names";
+
+const LIVE = [Status.Active, Status.Defaulted, Status.Completed, Status.Forming];
+
+/** Most urgent first: your turn, payment due, active, then everything else. */
+function priority(v: CircleView, me: string) {
+  if (v.status === Status.Active && v.isMember && !v.iPaid && !v.deadlinePassed) return 0;
+  if (v.status === Status.Active && v.recipient === me) return 1;
+  if (v.status === Status.Active && v.canPayout) return 2;
+  if (v.status === Status.Defaulted || v.status === Status.Completed) return 3;
+  if (v.status === Status.Active) return 4;
+  return 5;
+}
 
 export default function HomePage() {
   const { session, requestUsdc } = useWallet();
@@ -47,104 +60,103 @@ export default function HomePage() {
     }
   }
 
-  const live = circles?.filter((c) => [Status.Forming, Status.Active, Status.Defaulted, Status.Completed].includes(c.status)) ?? [];
-  const past = circles?.filter((c) => [Status.Closed, Status.Cancelled].includes(c.status)) ?? [];
-  const due = live.filter((c) => c.status === Status.Active && !c.iPaid && !c.deadlinePassed);
+  const me = session?.address ?? "";
+  const live = (circles ?? []).filter((c) => LIVE.includes(c.status)).sort((a, b) => priority(a, me) - priority(b, me));
+  const past = (circles ?? []).filter((c) => !LIVE.includes(c.status));
+  const [top, ...rest] = live;
+  const tradition = session?.tradition ?? "savings circle";
 
   return (
     <Shell>
-      <p className="text-muted">Hi {session?.name || "there"} 👋</p>
-      <section className="card mt-3 bg-ink p-6 text-cream">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-sm opacity-70">Wallet balance</p>
-            <p className="mt-1 font-display text-4xl font-bold">{balance == null ? "…" : local(balance)}</p>
-            <p className="mt-1 text-sm opacity-70">{balance == null ? "" : `${balance.toFixed(2)} USDC`}</p>
-          </div>
-          <button onClick={() => load()} aria-label="Refresh" className="rounded-full bg-white/10 p-2"><RefreshCcw className="size-4" /></button>
-        </div>
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <button onClick={faucet} disabled={funding} className="btn bg-white/10 py-3 text-sm text-cream hover:bg-white/20">
-            <Droplets className="size-4" /> {funding ? "Sending…" : "Get test USDC"}
-          </button>
-          <Link href="/join" className="btn bg-white/10 py-3 text-sm text-cream hover:bg-white/20"><Ticket className="size-4" /> Join with code</Link>
-        </div>
-      </section>
+      <p className="mt-4 text-muted">Good to see you, {session?.name || "friend"}.</p>
 
-      {due.length > 0 && (
-        <section className="mt-6">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Upcoming payments</h2>
-          <div className="space-y-2">
-            {due.map((c) => (
-              <Link key={c.id} href={`/c/${c.id}`} className="card flex items-center justify-between p-4">
-                <div>
-                  <p className="font-semibold">{c.name}</p>
-                  <p className="text-sm text-muted">Round {c.round + 1} · due {c.deadline ? relDay(c.deadline) : ""}</p>
-                </div>
-                <Money usdc={c.amount} className="font-semibold" sub={false} />
-              </Link>
-            ))}
+      {circles == null && <div className="mt-10 h-64 animate-pulse bg-sand/60" />}
+
+      {top && <Lead v={top} me={me} local={local} name={name} />}
+
+      {circles && !top && (
+        <section className="rise mt-10">
+          <h1 className="font-serif text-[2.4rem] font-medium leading-[1.05] tracking-[-0.02em] text-forest">Start your first {tradition}.</h1>
+          <p className="mt-4 text-muted">Invite the people you already save with, or join theirs with a code.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <LinkButton href="/create">Start a {tradition}</LinkButton>
+            <LinkButton href="/join" tone="secondary">Join with a code</LinkButton>
           </div>
+          {balance === 0 && <p className="mt-6 text-sm text-muted">You'll need test dollars first — joining sets aside one contribution. Add some below.</p>}
         </section>
       )}
 
-      <section className="mt-6">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Your circles</h2>
-          <Link href="/create" className="text-sm font-semibold text-sun">+ New</Link>
-        </div>
-        {circles == null && <div className="card h-28 animate-pulse" />}
-        {circles && live.length === 0 && (
-          <div className="card p-6 text-center">
-            <p className="font-semibold">No circles yet</p>
-            <p className="mt-1 text-sm text-muted">Start one with family or friends, or join with an invite code.</p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Link href="/create" className="btn-sun py-3 text-sm"><Plus className="size-4" /> Start a circle</Link>
-              <Link href="/join" className="btn-ghost py-3 text-sm">Join</Link>
-            </div>
-            {balance === 0 && <p className="mt-4 text-xs text-muted">Tip: tap “Get test USDC” first — joining locks one contribution as collateral.</p>}
+      <Section label="Wallet" aside={<button onClick={() => load()} className="text-forest">Refresh</button>}>
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="num font-serif text-[2rem] leading-none text-charcoal">{balance == null ? "—" : local(balance)}</p>
+            <p className="num mt-1 text-sm text-muted">{balance == null ? "" : `${balance.toFixed(2)} USDC available`}</p>
           </div>
-        )}
-        <div className="space-y-3">
-          {live.map((c) => (
-            <CircleCard key={c.id} v={c} line={headline(c, local, session?.address, name)} />
-          ))}
+          <Button tone="secondary" onClick={faucet} pending={funding && "Adding…"}>Get test USDC</Button>
         </div>
-        {past.length > 0 && (
-          <>
-            <h2 className="mb-2 mt-8 text-sm font-semibold uppercase tracking-wide text-muted">Past circles</h2>
-            <div className="space-y-3 opacity-80">
-              {past.map((c) => (
-                <CircleCard key={c.id} v={c} line={headline(c, local, session?.address, name)} />
-              ))}
-            </div>
-          </>
-        )}
-      </section>
+      </Section>
+
+      {rest.length > 0 && (
+        <Section label="Also saving with">
+          <ul>
+            {rest.map((c) => <CircleRow key={c.id} v={c} me={me} local={local} name={name} />)}
+          </ul>
+        </Section>
+      )}
+
+      {top && (
+        <div className="mt-8 flex gap-6 text-[15px]">
+          <Link href="/create" className="text-forest underline decoration-forest/30 underline-offset-4">Start another</Link>
+          <Link href="/join" className="text-forest underline decoration-forest/30 underline-offset-4">Join with a code</Link>
+        </div>
+      )}
+
+      {past.length > 0 && (
+        <Section label="Finished">
+          <ul>{past.map((c) => <CircleRow key={c.id} v={c} me={me} local={local} name={name} />)}</ul>
+        </Section>
+      )}
     </Shell>
   );
 }
 
-function CircleCard({ v, line }: { v: CircleView; line: string }) {
-  const progress = v.status === Status.Active ? (v.paid.length + v.covered.length) / v.totalRounds : 0;
+function Lead({ v, me, local, name }: { v: CircleView; me: string; local: (n: number) => string; name: (a: string) => string }) {
+  const l = lead(v, local, me, name);
+  const due = v.status === Status.Active && v.isMember && !v.iPaid && !v.deadlinePassed;
   return (
-    <Link href={`/c/${v.id}`} className="card block p-5">
-      <div className="flex items-start justify-between gap-3">
+    <section className="rise mt-8">
+      <p className="eyebrow">{v.term} · {v.name}</p>
+      <div className="mt-4 grid grid-cols-[1fr_auto] items-center gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-sun">{v.term}</p>
-          <p className="text-lg font-semibold">{v.name}</p>
+          <h1 className="font-serif text-[2.5rem] font-medium leading-[1.02] tracking-[-0.025em] text-forest">{l.title}</h1>
+          <p className="mt-3 leading-relaxed text-muted">{l.detail}</p>
         </div>
-        <span className={`pill ${v.status === Status.Defaulted ? "bg-rose-soft text-rose" : v.status === Status.Active ? "bg-leaf-soft text-leaf" : "bg-sand text-muted"}`}>{STATUS_LABEL[v.status]}</span>
+        <Ring size={112} showLabels={false} seats={seatsFor(v, me)}>
+          {v.status === Status.Active && <span className="num text-xs text-muted">{v.round + 1}/{v.totalRounds}</span>}
+        </Ring>
       </div>
-      <p className="mt-2 text-sm">{line}</p>
-      {v.status === Status.Active && (
-        <>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand">
-            <div className="h-full rounded-full bg-leaf transition-all" style={{ width: `${progress * 100}%` }} />
-          </div>
-          <p className="mt-2 text-xs text-muted">Round {v.round + 1} of {v.totalRounds} · pot <Money usdc={v.pot} sub={false} /></p>
-        </>
-      )}
-    </Link>
+      <div className="mt-7 flex flex-wrap items-center gap-4">
+        <LinkButton href={`/c/${v.id}`}>{due ? `Pay ${local(v.amount)}` : v.canPayout ? "Release the pot" : v.status === Status.Completed ? "Settle & return collateral" : v.status === Status.Defaulted ? "Settle the circle" : "Open circle"}</LinkButton>
+        {due && v.deadline && <span className="text-sm text-muted">due {relDay(v.deadline)}</span>}
+      </div>
+    </section>
+  );
+}
+
+function CircleRow({ v, me, local, name }: { v: CircleView; me: string; local: (n: number) => string; name: (a: string) => string }) {
+  const l = lead(v, local, me, name);
+  return (
+    <li className="border-b border-sand last:border-0">
+      <Link href={`/c/${v.id}`} className="flex items-center justify-between gap-4 py-4">
+        <div className="min-w-0">
+          <p className="truncate font-serif text-xl text-charcoal">{v.name}</p>
+          <p className="mt-0.5 truncate text-sm text-muted"><span className="italic">{v.term}</span> · {l.title}</p>
+        </div>
+        <div className="shrink-0 text-right">
+          <Money usdc={v.amount} sub={false} className="text-[15px]" />
+          <p className="text-xs text-olive">{STATUS_LABEL[v.status]}</p>
+        </div>
+      </Link>
+    </li>
   );
 }

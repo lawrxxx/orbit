@@ -12,10 +12,10 @@ export const readClient = () =>
 export const server = new rpc.Server(config.rpcUrl);
 
 export const STATUS_LABEL: Record<number, string> = {
-  [Status.Forming]: "Gathering members",
+  [Status.Forming]: "Gathering",
   [Status.Active]: "In progress",
   [Status.Completed]: "Completed",
-  [Status.Defaulted]: "Paused — shortfall",
+  [Status.Defaulted]: "Paused",
   [Status.Closed]: "Closed",
   [Status.Cancelled]: "Cancelled",
 };
@@ -114,14 +114,15 @@ export type HistoryItem = {
 /** On-chain history from contract events (RPC keeps ~7 days on testnet). */
 export async function getHistory(filter?: { address?: string; circleId?: number }): Promise<HistoryItem[]> {
   const latest = await server.getLatestLedger();
-  const startLedger = Math.max(latest.sequence - 120_000, 1);
+  // RPC keeps ~7 days and scans a bounded ledger window per call, so follow the
+  // cursor until it reaches the latest ledger (an empty page does not mean "done").
+  const startLedger = Math.max(latest.sequence - 115_000, 1);
+  const filters = [{ type: "contract" as const, contractIds: [config.orbitContractId] }];
   const items: HistoryItem[] = [];
   let cursor: string | undefined;
-  for (let page = 0; page < 10; page++) {
+  for (let page = 0; page < 40; page++) {
     const res: rpc.Api.GetEventsResponse = await server.getEvents(
-      cursor
-        ? { filters: [{ type: "contract", contractIds: [config.orbitContractId] }], cursor, limit: 200 }
-        : { filters: [{ type: "contract", contractIds: [config.orbitContractId] }], startLedger, limit: 200 },
+      cursor ? { filters, cursor, limit: 200 } : { filters, startLedger, limit: 200 },
     );
     for (const ev of res.events) {
       const topics = ev.topic.map((t: xdr.ScVal) => scValToNative(t));
@@ -133,8 +134,9 @@ export async function getHistory(filter?: { address?: string; circleId?: number 
       const round = data?.round != null ? Number(data.round) : undefined;
       items.push({ hash: ev.txHash, ledger: ev.ledger, at: ev.ledgerClosedAt, kind, circleId, address, amount, round });
     }
-    if (res.events.length < 200) break;
     cursor = res.cursor;
+    const reached = cursor ? Number(BigInt(cursor.split("-")[0]) >> BigInt(32)) : res.latestLedger;
+    if (!cursor || reached >= res.latestLedger - 1) break;
   }
   return items
     .filter((i) => (filter?.circleId == null || i.circleId === filter.circleId) && (filter?.address == null || i.address === filter.address))

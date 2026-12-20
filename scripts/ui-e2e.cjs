@@ -18,10 +18,12 @@ async function user(browser, name, cur) {
   await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   await page.goto(BASE + '/onboard');
   await page.fill('#name', name);
-  await page.click(`button:has-text("${cur}")`);
-  await page.click('text=Create passkey');
+  await page.click('button:has-text("Continue")');
+  await page.click('button:has-text("Continue")');
+  await page.click(`[role=radio]:has-text("${cur}")`);
+  await page.click('button:has-text("Create passkey")');
   await page.waitForURL('**/home', { timeout: 120000 });
-  await page.click('text=Get test USDC');
+  await page.click('button:has-text("Get test USDC")');
   await page.waitForSelector('text=test USDC added', { timeout: 90000 });
   log(name, 'ready');
   PAGES.push(page);
@@ -32,7 +34,7 @@ async function act(page, buttonText, okText) {
   await page.click(`button:has-text("${buttonText}")`);
   const el = await Promise.race([
     page.waitForSelector(`[role=status]:has-text("${okText}")`, { timeout: 150000 }),
-    page.waitForSelector('.bg-rose[role=status]', { timeout: 150000 }).then(async e => { throw new Error('error toast: ' + await e.innerText()); }),
+    page.waitForSelector('[role=status][data-kind=err]', { timeout: 150000 }).then(async e => { throw new Error('error toast: ' + await e.innerText()); }),
   ]);
   const href = await el.$eval('a', a => a.href).catch(() => null);
   log('✔', buttonText, '→', href);
@@ -46,15 +48,17 @@ let PAGES=[];
   const ada = await user(browser, 'Ada', 'NGN');
   const lupe = await user(browser, 'Lupe', 'MXN');
   const raj = await user(browser, 'Raj', 'INR');
-  await ada.screenshot({ path: SHOTS + '/1-home.png' });
+  await ada.screenshot({ path: SHOTS + '/1-home.png', fullPage: true });
 
   await ada.goto(BASE + '/create');
   await ada.fill('#cname', 'Cousins across borders');
+  await ada.click('button:has-text("Continue")');
   await ada.fill('#amt', '5');
   await ada.locator('input[type=range]').fill('3');
-  await ada.click('button:has-text("2 min (demo)")');
-  await ada.screenshot({ path: SHOTS + '/2-create.png' });
-  await ada.click('button:has-text("Create & lock")');
+  await ada.click('[role=radio]:has-text("2 min (demo)")');
+  await ada.click('button:has-text("Review")');
+  await ada.screenshot({ path: SHOTS + '/2-create.png', fullPage: true });
+  await ada.click('button:has-text("Create & set aside")');
   await ada.waitForURL('**/c/**', { timeout: 150000 });
   const url = ada.url().split('?')[0];
   log('circle', url);
@@ -64,20 +68,20 @@ let PAGES=[];
     await p.waitForSelector('text=Before you join', { timeout: 60000 });
     if (p === lupe) await p.screenshot({ path: SHOTS + '/3-join-rules.png' });
     await p.check('input[type=checkbox]');
-    await act(p, 'Join & lock', "You're in");
+    await act(p, 'Join & set aside', "You're in");
   }
   await ada.goto(url);
   await ada.waitForSelector('button:has-text("Start circle"):not([disabled])', { timeout: 60000 });
   await act(ada, 'Start circle', 'Circle started');
   // Round 1: ada and lupe pay, raj misses
-  await act(ada, 'Pay ', 'Paid!');
+  await act(ada, 'Pay ', 'Paid.');
   await lupe.goto(url); await lupe.waitForSelector('button:has-text("Pay ")', { timeout: 60000 });
-  await act(lupe, 'Pay ', 'Paid!');
+  await act(lupe, 'Pay ', 'Paid.');
   await lupe.screenshot({ path: SHOTS + '/4-round.png', fullPage: true });
   log('waiting for deadline (raj misses)…');
   await lupe.waitForTimeout(130000);
   await lupe.reload();
-  await lupe.waitForSelector('text=The deadline passed', { timeout: 60000 });
+  await lupe.waitForSelector('text=The deadline passed.', { timeout: 60000 });
   await lupe.screenshot({ path: SHOTS + '/5-deadline.png', fullPage: true });
   await act(lupe, 'Release', 'Pot released');
   await lupe.screenshot({ path: SHOTS + '/6-covered.png', fullPage: true });
@@ -85,13 +89,13 @@ let PAGES=[];
   for (let r = 2; r <= 3; r++) {
     for (const p of [ada, lupe, raj]) {
       await p.goto(url); await p.waitForSelector('button:has-text("Pay ")', { timeout: 60000 });
-      await act(p, 'Pay ', 'Paid!');
+      await act(p, 'Pay ', 'Paid.');
     }
     await raj.goto(url); await raj.waitForSelector('button:has-text("Release")', { timeout: 60000 });
     await act(raj, 'Release', 'Pot released');
   }
   await ada.goto(url); await ada.waitForSelector('button:has-text("Finish & return collateral")', { timeout: 60000 });
-  await act(ada, 'Finish & return collateral', 'Circle closed');
+  await act(ada, 'Finish & return collateral', 'Settled.');
   await ada.screenshot({ path: SHOTS + '/7-closed.png', fullPage: true });
   await raj.goto(BASE + '/profile');
   await raj.waitForTimeout(4000);

@@ -8,14 +8,14 @@ export const FX_SOURCE = "static reference rates (not live)";
 
 export type Currency = "USD" | "NGN" | "MXN" | "GBP" | "INR" | "PHP" | "EUR";
 
-export const CURRENCIES: Record<Currency, { rate: number; symbol: string; label: string; locale: string; flag: string }> = {
-  USD: { rate: 1, symbol: "$", label: "US dollar", locale: "en-US", flag: "🇺🇸" },
-  NGN: { rate: 1550, symbol: "₦", label: "Nigerian naira", locale: "en-NG", flag: "🇳🇬" },
-  MXN: { rate: 18.5, symbol: "MX$", label: "Mexican peso", locale: "en-US", flag: "🇲🇽" },
-  GBP: { rate: 0.79, symbol: "£", label: "British pound", locale: "en-GB", flag: "🇬🇧" },
-  INR: { rate: 85, symbol: "₹", label: "Indian rupee", locale: "en-IN", flag: "🇮🇳" },
-  PHP: { rate: 58, symbol: "₱", label: "Philippine peso", locale: "en-PH", flag: "🇵🇭" },
-  EUR: { rate: 0.92, symbol: "€", label: "Euro", locale: "de-DE", flag: "🇪🇺" },
+export const CURRENCIES: Record<Currency, { rate: number; symbol: string; label: string; locale: string }> = {
+  USD: { rate: 1, symbol: "$", label: "US dollar", locale: "en-US" },
+  NGN: { rate: 1550, symbol: "₦", label: "Nigerian naira", locale: "en-NG" },
+  MXN: { rate: 18.5, symbol: "MX$", label: "Mexican peso", locale: "en-US" },
+  GBP: { rate: 0.79, symbol: "£", label: "British pound", locale: "en-GB" },
+  INR: { rate: 85, symbol: "₹", label: "Indian rupee", locale: "en-IN" },
+  PHP: { rate: 58, symbol: "₱", label: "Philippine peso", locale: "en-PH" },
+  EUR: { rate: 0.92, symbol: "€", label: "Euro", locale: "de-DE" },
 };
 
 export function formatLocal(usdc: number, cur: Currency): string {
@@ -38,5 +38,4 @@ export const TERMS = [
   { term: "paluwagan", region: "Philippines" },
   { term: "susu", region: "Caribbean" },
   { term: "tontine", region: "West & Central Africa" },
-  { term: "savings circle", region: "Everywhere" },
 ];

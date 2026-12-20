@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
 import { Shell } from "@/components/Shell";
 import { useLocal } from "@/components/Money";
 import { useWallet } from "@/lib/wallet";
@@ -21,24 +20,36 @@ export default function ActivityPage() {
     getHistory({ address: session.address }).then(setItems).catch(() => setErr(true));
   }, [session]);
 
+  const byDay = new Map<string, HistoryItem[]>();
+  for (const h of items ?? []) {
+    const d = new Date(h.at).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    byDay.set(d, [...(byDay.get(d) ?? []), h]);
+  }
+
   return (
-    <Shell title="Activity">
-      <h1 className="font-display text-3xl font-bold">Activity</h1>
-      <p className="mt-1 text-sm text-muted">Every entry is a confirmed Stellar testnet transaction. Tap to verify it on Stellar Expert.</p>
-      <div className="card mt-5 divide-y divide-line text-sm">
-        {err && <p className="p-4 text-rose">Couldn't load events from the RPC.</p>}
-        {!items && !err && <p className="p-4 text-muted">Loading…</p>}
-        {items?.length === 0 && <p className="p-4 text-muted">No activity in the last ~7 days (RPC event retention window).</p>}
-        {items?.map((h, i) => (
-          <a key={h.hash + i} href={config.explorerTx(h.hash)} target="_blank" rel="noreferrer" className="flex items-center gap-3 p-4">
-            <div className="flex-1">
-              <p>{describe(h, name, local)}</p>
-              <p className="text-xs text-muted">{new Date(h.at).toLocaleString()} · circle #{h.circleId} · {h.hash.slice(0, 10)}…</p>
-            </div>
-            <ExternalLink className="size-4 text-muted" />
-          </a>
-        ))}
-      </div>
+    <Shell>
+      <h1 className="mt-6 font-serif text-[2.4rem] font-medium tracking-[-0.025em] text-forest">Receipts</h1>
+      <p className="mt-2 max-w-sm text-muted">Every line is a confirmed transaction on the Stellar test network. Tap one to see the public record.</p>
+
+      {err && <p className="mt-10 text-clay-deep">We couldn't read the ledger just now. Try again in a moment.</p>}
+      {!items && !err && <p className="mt-10 text-muted">Reading the ledger…</p>}
+      {items?.length === 0 && <p className="mt-10 text-muted">Nothing in the last seven days — the network keeps recent activity for about a week.</p>}
+
+      {[...byDay.entries()].map(([day, list]) => (
+        <section key={day} className="mt-10">
+          <h2 className="eyebrow border-b border-sand-deep pb-2">{day}</h2>
+          <ul>
+            {list.map((h, i) => (
+              <li key={h.hash + i} className="border-b border-sand last:border-0">
+                <a href={config.explorerTx(h.hash)} target="_blank" rel="noreferrer" className="flex items-baseline justify-between gap-4 py-3.5">
+                  <span className="text-[15px]">{describe(h, name, local)}<span className="ml-2 text-xs text-olive">ORBIT-{h.circleId}</span></span>
+                  <span className="num shrink-0 text-xs text-olive">{new Date(h.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} ↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </Shell>
   );
 }

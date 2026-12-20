@@ -1,53 +1,54 @@
 @import "tailwindcss";
 
+/* Orbit design tokens.
+   Ivory ground, forest as the brand voice, clay/olive as rare accents. */
 @theme {
-  --color-cream: #fbf7f1;
-  --color-sand: #f3ece1;
-  --color-ink: #1c1a2b;
-  --color-muted: #6f6a7d;
-  --color-line: #e7dfd2;
-  --color-sun: #ff7a45;
-  --color-sun-dark: #e85f2a;
-  --color-leaf: #17915f;
-  --color-leaf-soft: #e3f4ea;
-  --color-rose: #d64545;
-  --color-rose-soft: #fbe7e5;
-  --color-sky: #3b5bdb;
-  --color-sky-soft: #e8edff;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui;
-  --font-display: var(--font-fraunces), Georgia, serif;
+  --color-ivory: #f6f3ea;
+  --color-sand: #e7e0d2;
+  --color-sand-deep: #d8cfbd;
+  --color-forest: #183d32;
+  --color-forest-soft: #2b5446;
+  --color-olive: #879078;
+  --color-charcoal: #242722;
+  --color-muted: #6b6e64;
+  --color-clay: #c98264;
+  --color-clay-deep: #9c5a3f;
+  --color-clay-wash: #f1e3d9;
+
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+
+  --ease-calm: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
+html { background: var(--color-ivory); }
 body {
-  background: var(--color-cream);
-  color: var(--color-ink);
+  background: var(--color-ivory);
+  color: var(--color-charcoal);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--color-sand-deep); }
+
+/* Figures: tabular, slightly tight */
+@utility num {
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}
+/* Small editorial label above a section */
+@utility eyebrow {
+  @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-olive;
+}
+@utility rule {
+  @apply border-t border-sand-deep;
+}
+@utility field {
+  @apply w-full border-0 border-b border-sand-deep bg-transparent px-0 py-3 text-lg text-charcoal outline-none placeholder:text-olive/70 focus:border-forest transition-colors;
 }
 
-@utility card {
-  @apply rounded-3xl bg-white border border-line shadow-[0_1px_0_rgba(28,26,43,0.04)];
-}
-@utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
-}
-@utility btn-primary {
-  @apply btn bg-ink text-cream hover:bg-black;
-}
-@utility btn-sun {
-  @apply btn bg-sun text-white hover:bg-sun-dark;
-}
-@utility btn-ghost {
-  @apply btn bg-sand text-ink hover:bg-line;
-}
-@utility input {
-  @apply w-full rounded-2xl border border-line bg-white px-4 py-3.5 text-base outline-none focus:border-ink;
-}
-@utility label {
-  @apply block text-sm font-medium text-muted mb-1.5;
-}
-@utility pill {
-  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
-}
-@keyframes orbit-spin { to { transform: rotate(360deg); } }
-.orbit-spin { animation: orbit-spin 24s linear infinite; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 420ms var(--ease-calm) both; }
+@keyframes slow-turn { to { transform: rotate(360deg); } }
+.slow-turn { animation: slow-turn 120s linear infinite; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .rise, .slow-turn { animation: none; } }

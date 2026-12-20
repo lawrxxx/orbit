@@ -1,11 +1,11 @@
 "use client";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { config } from "@/lib/config";
 
 type T = { id: number; kind: "ok" | "err"; text: string; hash?: string };
 const Ctx = createContext<(t: Omit<T, "id">) => void>(() => {});
 
+/** Confirmation notices. Success appears only after the network confirms and state is re-read. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<T[]>([]);
   const push = useCallback((t: Omit<T, "id">) => {
@@ -16,24 +16,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div className="fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-4 pointer-events-none">
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 px-4 pt-3">
         {items.map((t) => (
-          <div
-            key={t.id}
-            role="status"
-            className={`pointer-events-auto w-full max-w-md rounded-2xl px-4 py-3 shadow-lg flex items-start gap-3 ${
-              t.kind === "ok" ? "bg-ink text-cream" : "bg-rose text-white"
-            }`}
-          >
-            {t.kind === "ok" ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-leaf-soft" /> : <AlertTriangle className="mt-0.5 size-5 shrink-0" />}
-            <div className="text-sm">
-              <p>{t.text}</p>
-              {t.hash && (
-                <a className="mt-1 inline-flex items-center gap-1 underline opacity-80" href={config.explorerTx(t.hash)} target="_blank" rel="noreferrer">
-                  View on Stellar Expert <ExternalLink className="size-3" />
-                </a>
-              )}
-            </div>
+          <div key={t.id} role="status" data-kind={t.kind}
+            className={`rise pointer-events-auto w-full max-w-md border-l-[3px] bg-ivory px-4 py-3 shadow-[0_8px_24px_-12px_rgba(36,39,34,0.35)] ${t.kind === "ok" ? "border-forest" : "border-clay-deep"}`}>
+            <p className="eyebrow mb-0.5">{t.kind === "err" ? "Not completed" : t.hash ? "Confirmed on Stellar" : "Done"}</p>
+            <p className="text-[15px] text-charcoal">{t.text}</p>
+            {t.hash && (
+              <a className="mt-1 inline-block text-sm text-forest underline decoration-forest/30 underline-offset-4" href={config.explorerTx(t.hash)} target="_blank" rel="noreferrer">
+                View receipt ↗
+              </a>
+            )}
           </div>
         ))}
       </div>

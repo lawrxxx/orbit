@@ -2,25 +2,20 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Shell } from "@/components/Shell";
+import { Button } from "@/components/ui";
 
 export default function JoinPage() {
   const [code, setCode] = useState("");
   const router = useRouter();
-  const id = Number(code.replace(/\D/g, ""));
+  const m = code.match(/\/c\/(\d+)/);
+  const id = m ? Number(m[1]) : Number(code.replace(/\D/g, ""));
   return (
-    <Shell title="Join" back="/home">
-      <h1 className="font-display text-3xl font-bold">Join a circle</h1>
-      <p className="mt-1 text-muted">Paste the invite link or the circle code someone shared with you.</p>
-      <form
-        className="mt-6 space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const m = code.match(/\/c\/(\d+)/);
-          router.push(`/c/${m ? m[1] : id}`);
-        }}
-      >
-        <input className="input text-lg" placeholder="ORBIT-12 or https://…/c/12" value={code} onChange={(e) => setCode(e.target.value)} />
-        <button className="btn-primary w-full" disabled={!id}>See the rules</button>
+    <Shell back="/home">
+      <form className="rise mt-10" onSubmit={(e) => { e.preventDefault(); if (id) router.push(`/c/${id}`); }}>
+        <h1 className="font-serif text-[2.2rem] font-medium leading-[1.08] tracking-[-0.02em] text-forest">Join someone's circle.</h1>
+        <p className="mt-3 text-muted">Paste the invite link or code they sent you. You'll see the rules before anything happens.</p>
+        <input className="field num mt-10" placeholder="ORBIT-12 or invite link" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
+        <Button wide className="mt-10" disabled={!id}>See the rules</Button>
       </form>
     </Shell>
   );

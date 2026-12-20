@@ -13,17 +13,18 @@ import { config } from "./config";
 import type { Currency } from "./fx";
 
 type Mode = "passkey" | "testkey";
-export type Session = { mode: Mode; address: string; name: string; currency: Currency; secret?: string; credentialId?: string };
+export type Session = { mode: Mode; address: string; name: string; currency: Currency; secret?: string; credentialId?: string; tradition?: string };
 type InvokeResult = { hash: string };
 
 type Ctx = {
   session: Session | null;
   ready: boolean;
   busy: string | null;
-  createPasskey: (name: string, currency: Currency) => Promise<void>;
+  createPasskey: (name: string, currency: Currency, tradition?: string) => Promise<void>;
   connectPasskey: (currency?: Currency) => Promise<void>;
-  createTestKey: (name: string, currency: Currency) => Promise<void>;
+  createTestKey: (name: string, currency: Currency, tradition?: string) => Promise<void>;
   setCurrency: (c: Currency) => void;
+  setTradition: (t: string) => void;
   logout: () => Promise<void>;
   /** Build, sign, submit an Orbit call. Resolves only after the network confirms success. */
   invoke: (method: string, args: Record<string, unknown>) => Promise<InvokeResult>;
@@ -76,13 +77,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     save(s);
   };
 
-  const createPasskey = useCallback(async (name: string, currency: Currency) => {
+  const createPasskey = useCallback(async (name: string, currency: Currency, tradition?: string) => {
     setBusy("Creating your passkey wallet…");
     try {
       const kit = await getKit();
       const res = await kit.createWallet("Orbit", name || "Orbit member", { autoSubmit: true });
       if (res?.submitResult && res.submitResult.success === false) throw res.submitResult.error;
-      update({ mode: "passkey", address: res.contractId, name, currency, credentialId: res.credentialId });
+      update({ mode: "passkey", address: res.contractId, name, currency, credentialId: res.credentialId, tradition });
     } finally {
       setBusy(null);
     }
@@ -100,7 +101,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const createTestKey = useCallback(async (name: string, currency: Currency) => {
+  const createTestKey = useCallback(async (name: string, currency: Currency, tradition?: string) => {
     setBusy("Creating a test account…");
     try {
       const kp = Keypair.random();
@@ -115,7 +116,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         .build();
       tx.sign(kp);
       await horizon.submitTransaction(tx);
-      update({ mode: "testkey", address: kp.publicKey(), name, currency, secret: kp.secret() });
+      update({ mode: "testkey", address: kp.publicKey(), name, currency, secret: kp.secret(), tradition });
     } finally {
       setBusy(null);
     }
@@ -184,9 +185,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [session],
   );
 
+  const setTradition = useCallback(
+    (t: string) => {
+      if (session) update({ ...session, tradition: t });
+    },
+    [session],
+  );
+
   const value = useMemo(
-    () => ({ session, ready, busy, createPasskey, connectPasskey, createTestKey, invoke, requestUsdc, logout, setCurrency }),
-    [session, ready, busy, createPasskey, connectPasskey, createTestKey, invoke, requestUsdc, logout, setCurrency],
+    () => ({ session, ready, busy, createPasskey, connectPasskey, createTestKey, invoke, requestUsdc, logout, setCurrency, setTradition }),
+    [session, ready, busy, createPasskey, connectPasskey, createTestKey, invoke, requestUsdc, logout, setCurrency, setTradition],
   );
   return <WalletCtx.Provider value={value}>{children}</WalletCtx.Provider>;
 }

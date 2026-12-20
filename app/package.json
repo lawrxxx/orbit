@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
-    "lucide-react": "latest",
     "next": "16.5.3",
     "orbit-client": "0.0.0",
     "react": "19.3.1",

@@ -2,10 +2,10 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Fingerprint, KeyRound } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { Button, Choices, Note } from "@/components/ui";
 import { useWallet } from "@/lib/wallet";
-import { CURRENCIES, type Currency } from "@/lib/fx";
+import { CURRENCIES, TERMS, type Currency } from "@/lib/fx";
 import { useToast } from "@/components/Toast";
 import { explainError } from "@/lib/orbit";
 
@@ -15,10 +15,12 @@ function Onboard() {
   const router = useRouter();
   const sp = useSearchParams();
   const next = sp.get("next") || "/home";
+  const signin = sp.get("mode") === "signin";
+  const [step, setStep] = useState(0);
   const [name, setName] = useState("");
+  const [tradition, setTradition] = useState("ajo");
   const [currency, setCurrency] = useState<Currency>("NGN");
   const [advanced, setAdvanced] = useState(false);
-  const signin = sp.get("mode") === "signin";
 
   async function run(fn: () => Promise<void>) {
     try {
@@ -30,63 +32,71 @@ function Onboard() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-6 pb-16">
-      <header className="py-5"><Link href="/"><Logo /></Link></header>
-      <h1 className="font-display text-3xl font-bold">{signin ? "Welcome back" : "Let's set you up"}</h1>
-      <p className="mt-2 text-muted">Takes about 10 seconds. Your passkey stays on your device — Orbit never sees it.</p>
+    <div className="mx-auto min-h-dvh max-w-[30rem] px-6 pb-16">
+      <header className="flex items-center justify-between py-6">
+        <Link href="/"><Logo /></Link>
+        {!signin && <span className="num text-sm text-olive">{Math.min(step + 1, 3)} / 3</span>}
+      </header>
 
-      {!signin && (
-        <div className="mt-8 space-y-5">
-          <div>
-            <label className="label" htmlFor="name">What should your circle call you?</label>
-            <input id="name" className="input" placeholder="e.g. Adaeze" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} />
-          </div>
-          <div>
-            <span className="label">Show amounts in</span>
-            <div className="grid grid-cols-4 gap-2">
-              {(Object.keys(CURRENCIES) as Currency[]).map((c) => (
-                <button key={c} type="button" onClick={() => setCurrency(c)} className={`rounded-2xl border px-2 py-3 text-sm font-semibold ${currency === c ? "border-ink bg-ink text-cream" : "border-line bg-white"}`}>
-                  <span className="mr-1">{CURRENCIES[c].flag}</span>{c}
-                </button>
-              ))}
+      {signin ? (
+        <div className="rise pt-10">
+          <h1 className="font-serif text-[2.4rem] font-medium leading-tight tracking-[-0.02em] text-forest">Welcome back.</h1>
+          <p className="mt-3 text-muted">Use the passkey you created on this device.</p>
+          <Button wide className="mt-10" pending={busy} onClick={() => run(() => connectPasskey(currency))}>Continue with passkey</Button>
+          <p className="mt-6 text-center text-sm text-muted">New here? <Link className="text-forest underline underline-offset-4" href="/onboard">Set up Orbit</Link></p>
+        </div>
+      ) : (
+        <div key={step} className="rise pt-10">
+          {step === 0 && (
+            <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) setStep(1); }}>
+              <h1 className="font-serif text-[2.4rem] font-medium leading-tight tracking-[-0.02em] text-forest">What should your circle call you?</h1>
+              <input id="name" autoFocus className="field mt-10" placeholder="Your first name" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} />
+              <p className="mt-3 text-sm text-muted">Only shown on your device. It is never written to the ledger.</p>
+              <Button wide className="mt-10" disabled={!name.trim()}>Continue</Button>
+            </form>
+          )}
+          {step === 1 && (
+            <div>
+              <h1 className="font-serif text-[2.4rem] font-medium leading-tight tracking-[-0.02em] text-forest">What does your family call it?</h1>
+              <p className="mt-3 text-muted">Orbit will use your word for it.</p>
+              <div className="mt-8">
+                <Choices label="Savings tradition" value={tradition} onChange={setTradition}
+                  options={[...TERMS.map((t) => ({ value: t.term, label: t.term })), { value: "savings circle", label: "just “savings circle”" }]} />
+              </div>
+              <Button wide className="mt-10" onClick={() => setStep(2)}>Continue</Button>
             </div>
-            <p className="mt-2 text-xs text-muted">Circles save in USDC (digital dollars). Local amounts use static reference rates.</p>
+          )}
+          {step === 2 && (
+            <div>
+              <h1 className="font-serif text-[2.4rem] font-medium leading-tight tracking-[-0.02em] text-forest">Show amounts in…</h1>
+              <div className="mt-8">
+                <Choices label="Display currency" value={currency} onChange={setCurrency}
+                  options={(Object.keys(CURRENCIES) as Currency[]).map((c) => ({ value: c, label: <span><span className="num font-semibold">{c}</span> <span className="opacity-70">{CURRENCIES[c].symbol}</span></span> }))} />
+              </div>
+              <div className="mt-8"><Note>Your {tradition} saves in digital dollars (USDC). Local amounts are an estimate using fixed reference rates, not live prices.</Note></div>
+              <Button wide className="mt-10" pending={busy} disabled={!name.trim()} onClick={() => run(() => createPasskey(name.trim(), currency, tradition))}>Create passkey</Button>
+              <p className="mt-4 text-center text-sm text-muted">Your phone will ask for your face or fingerprint. Network fees are covered for you.</p>
+            </div>
+          )}
+          {step > 0 && <button className="mt-8 text-sm text-muted" onClick={() => setStep(step - 1)}>← Back</button>}
+          <p className="mt-10 text-sm text-muted">Already have a passkey? <button className="text-forest underline underline-offset-4" disabled={!!busy} onClick={() => run(() => connectPasskey(currency))}>Sign in</button></p>
+
+          <div className="mt-16 border-t border-sand-deep pt-5">
+            <button className="text-sm text-muted underline underline-offset-4" onClick={() => setAdvanced((a) => !a)}>Advanced</button>
+            {advanced && (
+              <div className="mt-4 space-y-4">
+                <Note title="Test key, no passkey">A throwaway testnet key kept in this browser. It pays its own test-network fees. Useful for trying Orbit as several people in different browser profiles.</Note>
+                <input className="field" placeholder="Display name" value={name} onChange={(e) => setName(e.target.value)} />
+                <Button tone="secondary" wide pending={busy} disabled={!name.trim()} onClick={() => run(() => createTestKey(name.trim(), currency, tradition))}>Create test key account</Button>
+              </div>
+            )}
           </div>
-          <button className="btn-primary w-full text-lg" disabled={!!busy || !name.trim()} onClick={() => run(() => createPasskey(name.trim(), currency))}>
-            <Fingerprint className="size-5" /> {busy ?? "Create passkey"}
-          </button>
-          <p className="text-center text-xs text-muted">Network fees are covered for you — you won't need any crypto to get started.</p>
         </div>
       )}
-
-      <div className="mt-6">
-        <button className={signin ? "btn-primary w-full text-lg" : "btn-ghost w-full"} disabled={!!busy} onClick={() => run(() => connectPasskey(currency))}>
-          <Fingerprint className="size-5" /> {signin && busy ? busy : "I already have a passkey"}
-        </button>
-      </div>
-
-      <div className="mt-10 border-t border-line pt-6">
-        <button className="text-sm font-semibold text-muted underline" onClick={() => setAdvanced((a) => !a)}>Advanced</button>
-        {advanced && (
-          <div className="card mt-4 space-y-3 p-5">
-            <p className="text-sm text-muted">
-              <strong className="text-ink">Test key (no passkey).</strong> Generates a throwaway testnet key stored in this browser. It pays its own testnet fees from Friendbot XLM — not sponsored. Handy for opening several member accounts in different browser profiles.
-            </p>
-            <input className="input" placeholder="Display name" value={name} onChange={(e) => setName(e.target.value)} />
-            <button className="btn-ghost w-full" disabled={!!busy || !name.trim()} onClick={() => run(() => createTestKey(name.trim(), currency))}>
-              <KeyRound className="size-5" /> {busy ?? "Create test key account"}
-            </button>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
 
 export default function Page() {
-  return (
-    <Suspense>
-      <Onboard />
-    </Suspense>
-  );
+  return <Suspense><Onboard /></Suspense>;
 }

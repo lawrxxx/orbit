@@ -1,12 +1,12 @@
+/** Wordmark: an open ring with one member-dot, set beside a serif name. */
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 font-display text-xl font-bold tracking-tight ${className}`}>
-      <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" strokeWidth="2.5" opacity="0.25" />
-        <circle cx="16" cy="16" r="5" fill="#ff7a45" />
-        <circle cx="27" cy="16" r="3" fill="currentColor" />
+    <span className={`inline-flex items-center gap-2 text-forest ${className}`}>
+      <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
+        <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="44 6.3" transform="rotate(-62 12 12)" />
+        <circle cx="16.2" cy="5.2" r="2.4" fill="#c98264" />
       </svg>
-      orbit
+      <span className="font-serif text-[22px] font-medium tracking-[-0.02em]">orbit</span>
     </span>
   );
 }

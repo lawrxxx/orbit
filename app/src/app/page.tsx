@@ -2,10 +2,17 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Fingerprint, ShieldCheck, Globe2, RefreshCw } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { Ring } from "@/components/Ring";
+import { LinkButton } from "@/components/ui";
 import { useWallet } from "@/lib/wallet";
 import { TERMS } from "@/lib/fx";
+
+const STEPS = [
+  { n: "01", t: "Agree the rules once.", d: "How much, how often, how many of you. Everyone sees the same terms before they join." },
+  { n: "02", t: "Everyone puts in.", d: "Each round, every member contributes the same amount. Nobody holds the money — the shared ledger does." },
+  { n: "03", t: "One person takes the pot.", d: "In the order you joined. Round after round, until everyone has had a turn." },
+];
 
 export default function Landing() {
   const { session, ready } = useWallet();
@@ -15,59 +22,77 @@ export default function Landing() {
   }, [ready, session, router]);
 
   return (
-    <div className="mx-auto max-w-md px-6 pb-16">
-      <header className="flex items-center justify-between py-5">
+    <div className="mx-auto max-w-5xl px-6">
+      <header className="flex items-center justify-between py-6">
         <Logo />
-        <Link href="/onboard?mode=signin" className="text-sm font-semibold text-muted">Sign in</Link>
+        <Link href="/onboard?mode=signin" className="text-[15px] text-forest">Sign in</Link>
       </header>
 
-      <section className="pt-6">
-        <div className="relative mx-auto mb-8 size-56">
-          <div className="absolute inset-0 rounded-full border-2 border-dashed border-line orbit-spin" />
-          <div className="absolute inset-10 rounded-full border border-line" />
-          <div className="absolute inset-[76px] rounded-full bg-sun shadow-[0_0_60px_rgba(255,122,69,0.45)]" />
-          {["🇳🇬", "🇲🇽", "🇮🇳", "🇵🇭", "🇬🇧", "🇯🇲"].map((f, i) => {
-            const a = (i / 6) * Math.PI * 2;
-            return (
-              <span key={f} className="absolute flex size-11 items-center justify-center rounded-full bg-white text-xl shadow" style={{ left: `calc(50% + ${Math.cos(a) * 100}px - 22px)`, top: `calc(50% + ${Math.sin(a) * 100}px - 22px)` }}>
-                {f}
-              </span>
-            );
-          })}
+      {/* Opening */}
+      <section className="grid items-center gap-10 pb-16 pt-8 md:grid-cols-[1.15fr_1fr] md:pt-16">
+        <div className="rise">
+          <p className="eyebrow">Savings circles, kept honest</p>
+          <h1 className="mt-5 font-serif text-[3.2rem] font-medium leading-[0.98] tracking-[-0.03em] text-forest md:text-[4.6rem]">
+            Your people.<br /><em className="font-normal">One savings circle.</em>
+          </h1>
+          <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
+            The circle your family already runs — the same amount, every round, one person takes the pot — now across borders, with nobody left holding the cash.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-5">
+            <LinkButton href="/onboard">Start or join a circle</LinkButton>
+            <span className="text-sm text-muted">Sign in with your face or fingerprint.</span>
+          </div>
         </div>
-        <h1 className="font-display text-[2.6rem] leading-[1.05] font-bold">Your people.<br />One savings circle.</h1>
-        <p className="mt-4 text-lg text-muted">
-          The savings circle your family already runs — now trustless and cross-border. Everyone puts in the same amount each round; one person takes home the whole pot, until everyone has had a turn.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-2">
-          {TERMS.slice(0, 8).map((t) => (
-            <span key={t.term} className="pill bg-sand text-ink" title={t.region}>{t.term}</span>
-          ))}
+        <div className="relative">
+          <Ring size={300} turning showLabels={false} seats={[
+            { state: "received" }, { state: "received" }, { state: "receiving" }, { state: "paid" }, { state: "paid" }, { state: "waiting" },
+          ]}>
+            <p className="eyebrow">Round 3 of 6</p>
+            <p className="num mt-2 font-serif text-4xl text-forest">₦450,000</p>
+            <p className="mt-1 text-xs text-muted">to Chiamaka this Friday</p>
+          </Ring>
+          <p className="mt-4 text-center text-xs text-olive">Illustration. Six members, ₦75,000 each.</p>
         </div>
-        <Link href="/onboard" className="btn-sun mt-8 w-full text-lg">Start or join a circle</Link>
-        <p className="mt-3 text-center text-xs text-muted">No app download. No seed phrase. Sign in with your face or fingerprint.</p>
       </section>
 
-      <section className="mt-12 space-y-3">
-        {[
-          { icon: Fingerprint, t: "Passkey sign-in", d: "Your phone's Face ID or fingerprint is your wallet. Nothing to write down." },
-          { icon: ShieldCheck, t: "Collateral keeps it fair", d: "Everyone locks one contribution up front. Miss a round and it covers you — and it's recorded." },
-          { icon: RefreshCw, t: "Rules run themselves", d: "A smart contract holds the pot and pays the next person in line. No treasurer to chase." },
-          { icon: Globe2, t: "Works across borders", d: "Lagos, London, Manila — contribute in digital dollars, see amounts in your own currency." },
-        ].map(({ icon: Icon, t, d }) => (
-          <div key={t} className="card flex gap-4 p-5">
-            <Icon className="size-6 shrink-0 text-sun" />
-            <div>
-              <h3 className="font-semibold">{t}</h3>
-              <p className="text-sm text-muted">{d}</p>
-            </div>
+      {/* Traditions — language, not decoration */}
+      <section className="rule py-8">
+        <p className="text-[15px] leading-loose text-muted">
+          {TERMS.map((t, i) => (
+            <span key={t.term}>
+              <span className="font-serif text-lg italic text-charcoal">{t.term}</span>
+              <span className="text-olive"> · {t.region}</span>
+              {i < TERMS.length - 1 && <span className="mx-3 text-sand-deep">/</span>}
+            </span>
+          ))}
+        </p>
+        <p className="mt-3 text-sm text-muted">Different names, the same promise. Orbit speaks the one your family uses.</p>
+      </section>
+
+      {/* How it works */}
+      <section className="rule grid gap-10 py-14 md:grid-cols-3">
+        {STEPS.map((s) => (
+          <div key={s.n}>
+            <p className="num font-serif text-2xl text-clay">{s.n}</p>
+            <h3 className="mt-3 font-serif text-2xl font-medium tracking-[-0.01em] text-forest">{s.t}</h3>
+            <p className="mt-2 leading-relaxed text-muted">{s.d}</p>
           </div>
         ))}
       </section>
 
-      <footer className="mt-12 text-center text-xs text-muted">
-        Running on Stellar testnet with test USDC. Not real money.{" "}
-        <a className="underline" href="https://github.com/lawrxxx/orbit">Source</a>
+      {/* Trust — the honest part */}
+      <section className="rule grid gap-10 py-14 md:grid-cols-[1fr_1.4fr]">
+        <h2 className="font-serif text-[2.2rem] font-medium leading-tight tracking-[-0.02em] text-forest">What happens when someone doesn't pay.</h2>
+        <div className="space-y-6 text-[17px] leading-relaxed">
+          <p>Everyone sets aside one contribution when they join. If a payment is missed, that money covers it, and the missed payment is written to the member's record — a record every future circle can read.</p>
+          <p className="text-muted">It covers one missed round per person, not unlimited ones. If someone misses twice, the circle pauses and everyone can take back what's theirs. We'd rather tell you that now.</p>
+          <p className="text-muted">You never need a crypto wallet or to buy anything to pay network fees. Amounts show in your own currency; the money itself is held in digital dollars (USDC).</p>
+        </div>
+      </section>
+
+      <footer className="rule flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-muted">
+        <span>Orbit runs on the Stellar test network with test dollars. Not real money.</span>
+        <a className="text-forest underline decoration-forest/30 underline-offset-4" href="https://github.com/lawrxxx/orbit">Source</a>
       </footer>
     </div>
   );

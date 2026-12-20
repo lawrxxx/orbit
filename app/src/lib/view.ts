@@ -1,3 +1,4 @@
+import type { RingSeat } from "@/components/Ring";
 // Pure helpers turning on-chain state into plain-English UI facts.
 import { Status, type Circle, type Round } from "orbit-client";
 import { fromUnits } from "./config";
@@ -85,16 +86,45 @@ export function durationLabel(secs: number): string {
   return `every ${Math.round(secs / 60)} min`;
 }
 
-/** headline for the dashboard card */
-export function headline(v: CircleView, local: (n: number) => string, me?: string, name = (a: string) => a): string {
-  if (v.status === Status.Forming) return `${v.members.length} of ${v.maxMembers} joined — waiting to start.`;
-  if (v.status === Status.Defaulted) return "Paused: missed payments exceeded collateral. Members can dissolve and get refunds.";
-  if (v.status === Status.Completed) return "Everyone has received the pot. Collect your collateral back.";
-  if (v.status === Status.Closed) return "Circle finished. Collateral returned.";
-  if (v.status === Status.Cancelled) return "Cancelled before it started. Collateral returned.";
+
+/** Ring seats from real state. `received` comes from get_member when known, else inferred from round order. */
+export function seatsFor(v: CircleView, me?: string, received?: (a: string) => boolean | undefined): RingSeat[] {
+  const seats: RingSeat[] = v.members.map((a, i) => {
+    const got = received?.(a) ?? (i < v.round || v.status === Status.Completed || v.status === Status.Closed);
+    let state: RingSeat["state"] = "waiting";
+    if (v.status === Status.Forming) state = "paid";
+    else if (v.status === Status.Active || v.status === Status.Defaulted) {
+      if (i === v.round) state = "receiving";
+      else if (v.uncovered.includes(a)) state = "missed";
+      else if (v.covered.includes(a)) state = "covered";
+      else if (v.paid.includes(a)) state = "paid";
+      else if (got) state = "received";
+    } else state = got ? "received" : "waiting";
+    return { state, me: a === me };
+  });
+  if (v.status === Status.Forming) for (let i = v.members.length; i < v.maxMembers; i++) seats.push({ state: "open" });
+  return seats;
+}
+
+/** Dashboard lead for one circle: a sentence, then a supporting line. Uses the circle's own term. */
+export function lead(v: CircleView, local: (n: number) => string, me?: string, name = (a: string) => a): { title: string; detail: string } {
+  const term = v.term;
   const when = v.deadline ? relDay(v.deadline) : "";
-  if (v.recipient === me) return `You're up — ${local(v.pot)} lands ${when.startsWith("in") || when.endsWith("ago") ? when : `on ${when}`}.`;
-  if (v.myPosition === v.round + 1) return `You're up next — after ${name(v.recipient!)} this round.`;
-  if (!v.iPaid && v.isMember && !v.deadlinePassed) return `Your ${local(v.amount)} is due ${when}.`;
-  return `${v.paid.length + v.covered.length} of ${v.totalRounds} members have contributed.`;
+  const on = when.startsWith("in ") || when.endsWith("ago") ? when : `on ${when}`;
+  switch (v.status) {
+    case Status.Forming:
+      return { title: `Your ${term} is gathering.`, detail: `${v.members.length} of ${v.maxMembers} people have joined. It starts once at least three are in.` };
+    case Status.Defaulted:
+      return { title: `Your ${term} is paused.`, detail: "A missed payment couldn't be covered by collateral. Members can settle it and take their money back." };
+    case Status.Completed:
+      return { title: "Everyone has had their turn.", detail: `Settle the ${term} to return unused collateral.` };
+    case Status.Closed:
+      return { title: `This ${term} is complete.`, detail: "Collateral returned." };
+    case Status.Cancelled:
+      return { title: `This ${term} was cancelled.`, detail: "Collateral returned before it began." };
+  }
+  if (v.recipient === me) return { title: "It's your turn.", detail: `${local(v.pot)} expected ${on}.` };
+  if (v.myPosition === v.round + 1) return { title: "You're up next.", detail: `${name(v.recipient!)} receives this round. Your ${local(v.pot)} follows.` };
+  if (v.isMember && !v.iPaid && !v.deadlinePassed) return { title: `${local(v.amount)} due ${when}.`, detail: `Round ${v.round + 1} of ${v.totalRounds}. The pot goes to ${name(v.recipient!)}.` };
+  return { title: `Round ${v.round + 1} of ${v.totalRounds}.`, detail: `${v.paid.length + v.covered.length} of ${v.totalRounds} have contributed.` };
 }
