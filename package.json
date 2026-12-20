@@ -16,7 +16,8 @@
     "dev": "npm run dev -w app",
     "build": "npm run build -w app",
     "test": "npm run contract:test && npm run test -w app",
-    "postinstall": "npm run build -w orbit-client"
+    "postinstall": "npm run build -w orbit-client",
+    "ui-e2e": "node scripts/ui-e2e.cjs"
   },
   "devDependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
