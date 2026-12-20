@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Check, Clock, ShieldAlert, ShieldCheck, Share2, Copy, Pencil, Trophy, ExternalLink } from "lucide-react";
 import { Shell } from "@/components/Shell";
@@ -25,7 +25,9 @@ function CirclePage() {
   const { session, invoke } = useWallet();
   const toast = useToast();
   const local = useLocal();
-  const { name, setName } = useNames(session);
+  const { name: rawName, setName } = useNames(session);
+  const name = (a: string) => rawName(a);
+  const nameIn = (a: string) => (rawName(a) === "You" ? "you" : rawName(a));
   const [v, setV] = useState<CircleView | null | undefined>(undefined);
   const [info, setInfo] = useState<Record<string, MemberInfo>>({});
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -33,18 +35,24 @@ function CirclePage() {
   const [agree, setAgree] = useState(false);
   const [now, setNow] = useState(Date.now());
 
+  const reqId = useRef(0);
   const load = useCallback(async () => {
+    if (!session) return; // wait until the wallet session is restored
+    const my = ++reqId.current;
     const c = await getCircle(id);
+    if (my !== reqId.current) return;
     if (!c) return setV(null);
     const r = c.status === Status.Active || c.status === Status.Defaulted ? await getRound(id, c.current_round) : null;
-    const view = toView(c, r, session?.address);
+    if (my !== reqId.current) return; // a newer load superseded this one
+    const view = toView(c, r, session.address);
     setV(view);
     const entries = await Promise.all(
       view.members.map(async (a) => [a, { m: await getMember(id, a), rep: await getReputation(a).catch(() => null) }] as const),
     );
+    if (my !== reqId.current) return;
     setInfo(Object.fromEntries(entries));
     getHistory({ circleId: id }).then(setHistory).catch(() => {});
-  }, [id, session?.address]);
+  }, [id, session]);
 
   useEffect(() => {
     load();
@@ -110,7 +118,7 @@ function CirclePage() {
             <p className="mt-2 text-sm">
               {v.paid.length} of {v.totalRounds} members have contributed · {local(v.collected)} collected, {local(Math.max(v.remaining, 0))} to go.
             </p>
-            <p className="mt-1 text-sm">This round's pot goes to <b>{name(v.recipient!)}</b>.</p>
+            <p className="mt-1 text-sm">This round's pot goes to <b>{nameIn(v.recipient!)}</b>.</p>
           </div>
         )}
       </section>
@@ -154,7 +162,7 @@ function CirclePage() {
         {v.status === Status.Active && v.isMember && !v.iPaid && !deadlinePassed && (
           <div className="card border-sun p-6">
             <p className="font-semibold">Your contribution for round {v.round + 1}</p>
-            <p className="mt-1 text-sm text-muted">Due {relDay(v.deadline!, now)}. Goes into the pot for {name(v.recipient!)}.</p>
+            <p className="mt-1 text-sm text-muted">Due {relDay(v.deadline!, now)}. Goes into the pot for {nameIn(v.recipient!)}.</p>
             <button className="btn-sun mt-4 w-full text-lg" disabled={!!busy}
               onClick={() => act("pay", "contribute", { circle_id: id, member: me, round: v.round }, `Paid! ${local(v.amount)} is in the pot.`)}>
               {busy === "pay" ? "Confirming on Stellar…" : `Pay ${local(v.amount)}`}
@@ -168,19 +176,19 @@ function CirclePage() {
         {v.status === Status.Active && (v.paid.length === v.totalRounds || deadlinePassed) && (
           <div className="card p-6">
             {v.paid.length === v.totalRounds ? (
-              <p className="font-semibold">Everyone's paid. The pot is ready for {name(v.recipient!)}.</p>
+              <p className="font-semibold">Everyone's paid. The pot is ready for {nameIn(v.recipient!)}.</p>
             ) : (
               <>
                 <p className="font-semibold">The deadline passed. {unpaid.length} member{unpaid.length > 1 ? "s" : ""} didn't pay.</p>
                 <p className="mt-1 text-sm text-muted">
-                  Releasing the pot uses {unpaid.map(name).join(", ")}'s collateral to cover the missing {unpaid.length > 1 ? "payments" : "payment"} and records a strike. If someone has no collateral left, the circle pauses instead.
+                  Releasing the pot uses {unpaid.map(nameIn).join(", ")}'s collateral to cover the missing {unpaid.length > 1 ? "payments" : "payment"} and records a strike. If someone has no collateral left, the circle pauses instead.
                 </p>
               </>
             )}
             <p className="mt-1 text-xs text-muted">Anyone can do this — no treasurer needed.</p>
             <button className="btn-primary mt-4 w-full" disabled={!!busy}
-              onClick={() => act("payout", "payout", { circle_id: id }, `Pot released to ${name(v.recipient!)}.`)}>
-              {busy === "payout" ? "Confirming on Stellar…" : `Release ${local(v.amount * v.totalRounds)} to ${name(v.recipient!)}`}
+              onClick={() => act("payout", "payout", { circle_id: id }, `Pot released to ${nameIn(v.recipient!)}.`)}>
+              {busy === "payout" ? "Confirming on Stellar…" : `Release ${local(v.amount * v.totalRounds)} to ${nameIn(v.recipient!)}`}
             </button>
           </div>
         )}

@@ -15,7 +15,7 @@ const ORBIT_METHODS = new Set(["create_circle", "join", "start", "contribute", "
 const SHARED_DEPLOYER = "GAAH4OT36RRCCAGKARGPN2HLHT2NOBVFHO4GUHA6CF7UKQ4MMV24WQ4N";
 const MAX_FEE_STROOPS = 50_000_000; // 5 XLM hard cap per tx
 const WINDOW_MS = 60_000;
-const PER_IP = 20;
+const PER_IP = 30;
 const hits = new Map<string, number[]>();
 
 const fail = (error: string, status = 400, errorCode = "INVALID_PARAMS") =>

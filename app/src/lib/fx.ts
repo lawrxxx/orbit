@@ -11,7 +11,7 @@ export type Currency = "USD" | "NGN" | "MXN" | "GBP" | "INR" | "PHP" | "EUR";
 export const CURRENCIES: Record<Currency, { rate: number; symbol: string; label: string; locale: string; flag: string }> = {
   USD: { rate: 1, symbol: "$", label: "US dollar", locale: "en-US", flag: "🇺🇸" },
   NGN: { rate: 1550, symbol: "₦", label: "Nigerian naira", locale: "en-NG", flag: "🇳🇬" },
-  MXN: { rate: 18.5, symbol: "MX$", label: "Mexican peso", locale: "es-MX", flag: "🇲🇽" },
+  MXN: { rate: 18.5, symbol: "MX$", label: "Mexican peso", locale: "en-US", flag: "🇲🇽" },
   GBP: { rate: 0.79, symbol: "£", label: "British pound", locale: "en-GB", flag: "🇬🇧" },
   INR: { rate: 85, symbol: "₹", label: "Indian rupee", locale: "en-IN", flag: "🇮🇳" },
   PHP: { rate: 58, symbol: "₱", label: "Philippine peso", locale: "en-PH", flag: "🇵🇭" },
