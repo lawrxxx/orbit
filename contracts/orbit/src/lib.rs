@@ -21,8 +21,11 @@ pub const MAX_NAME_LEN: u32 = 48;
 pub const MAX_TERM_LEN: u32 = 24;
 
 const DAY_LEDGERS: u32 = 17_280;
-const TTL_THRESHOLD: u32 = DAY_LEDGERS * 30;
-const TTL_EXTEND: u32 = DAY_LEDGERS * 120;
+// Rent is paid by whoever submits (the sponsor for passkey users), so entries
+// are only topped up when close to expiry. Instance/code TTL is maintained by
+// the operator (`stellar contract extend`), see README.
+const TTL_THRESHOLD: u32 = DAY_LEDGERS * 2;
+const TTL_EXTEND: u32 = DAY_LEDGERS * 14;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -390,7 +393,6 @@ impl Orbit {
         let inst = env.storage().instance();
         let id: u32 = inst.get(&Key::NextId).unwrap();
         inst.set(&Key::NextId, &inc(&env, id));
-        inst.extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
 
         let circle = Circle {
             id,

@@ -10,6 +10,7 @@ import { TERMS, CURRENCIES, formatLocal } from "@/lib/fx";
 import { durationLabel } from "@/lib/view";
 
 const DURATIONS = [
+  { label: "2 min (demo)", secs: 120 },
   { label: "5 min (demo)", secs: 300 },
   { label: "1 hour", secs: 3600 },
   { label: "1 day", secs: 86400 },
@@ -26,7 +27,7 @@ export default function CreatePage() {
   const [term, setTerm] = useState("ajo");
   const [amount, setAmount] = useState("10");
   const [members, setMembers] = useState(4);
-  const [secs, setSecs] = useState(300);
+  const [secs, setSecs] = useState(120);
   const [busy, setBusy] = useState(false);
   const amt = Number(amount) || 0;
   const cur = session?.currency ?? "USD";

@@ -7,7 +7,7 @@ export * as rpc from "@stellar/stellar-sdk/rpc";
 export declare const networks: {
     readonly testnet: {
         readonly networkPassphrase: "Test SDF Network ; September 2015";
-        readonly contractId: "CCPT3YXJMBMHVR4RNEXXPYCNRGUR6SMORNCURWGEH3PAPPUGBUV3TO4A";
+        readonly contractId: "CCJGM7YEACQID4H3GIRNLXH7DIVN5SXUTU6FBU4TUSX2CUEUZFWVNAYS";
     };
 };
 export declare const Errors: {

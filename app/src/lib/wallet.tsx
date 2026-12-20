@@ -13,7 +13,7 @@ import { config } from "./config";
 import type { Currency } from "./fx";
 
 type Mode = "passkey" | "testkey";
-export type Session = { mode: Mode; address: string; name: string; currency: Currency; secret?: string };
+export type Session = { mode: Mode; address: string; name: string; currency: Currency; secret?: string; credentialId?: string };
 type InvokeResult = { hash: string };
 
 type Ctx = {
@@ -42,7 +42,7 @@ async function getKit() {
         networkPassphrase: config.networkPassphrase,
         accountWasmHash: config.accountWasmHash,
         webauthnVerifierAddress: config.webauthnVerifier,
-        relayerUrl: config.relayerUrl,
+        relayerUrl: config.relayerUrl.startsWith("/") ? window.location.origin + config.relayerUrl : config.relayerUrl,
         storage: new IndexedDBStorage(),
         rpName: "Orbit",
       });
@@ -82,7 +82,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const kit = await getKit();
       const res = await kit.createWallet("Orbit", name || "Orbit member", { autoSubmit: true });
       if (res?.submitResult && res.submitResult.success === false) throw res.submitResult.error;
-      update({ mode: "passkey", address: res.contractId, name, currency });
+      update({ mode: "passkey", address: res.contractId, name, currency, credentialId: res.credentialId });
     } finally {
       setBusy(null);
     }
@@ -94,7 +94,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const kit = await getKit();
       const r = await kit.connectWallet({ prompt: true });
       if (!r) throw new Error("No wallet found for that passkey");
-      update({ mode: "passkey", address: r.contractId, name: "", currency });
+      update({ mode: "passkey", address: r.contractId, name: "", currency, credentialId: r.credentialId });
     } finally {
       setBusy(null);
     }
@@ -141,8 +141,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       const kit = await getKit();
       if (!kit.contractId) {
-        const r = await kit.connectWallet({ contractId: session.address, prompt: true });
-        if (!r) throw new Error("Couldn't reconnect your passkey wallet");
+        // Silent restore from the kit's IndexedDB session, else ask for the passkey.
+        let r = await kit.connectWallet().catch(() => null);
+        if (!r || r.contractId !== session.address)
+          r = await kit.connectWallet(session.credentialId ? { credentialId: session.credentialId } : { prompt: true });
+        if (!r || r.contractId !== session.address) throw new Error("Couldn't reconnect your passkey wallet");
       }
       const client = new Client({
         contractId: config.orbitContractId,

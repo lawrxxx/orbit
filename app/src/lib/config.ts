@@ -4,7 +4,7 @@ export const config = {
   horizonUrl: process.env.NEXT_PUBLIC_HORIZON_URL ?? "https://horizon-testnet.stellar.org",
   networkPassphrase: "Test SDF Network ; September 2015",
   orbitContractId:
-    process.env.NEXT_PUBLIC_ORBIT_CONTRACT_ID ?? "CCPT3YXJMBMHVR4RNEXXPYCNRGUR6SMORNCURWGEH3PAPPUGBUV3TO4A",
+    process.env.NEXT_PUBLIC_ORBIT_CONTRACT_ID ?? "CCJGM7YEACQID4H3GIRNLXH7DIVN5SXUTU6FBU4TUSX2CUEUZFWVNAYS",
   // Circle's testnet USDC (issuer GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5) via its SAC
   usdcSac: process.env.NEXT_PUBLIC_USDC_SAC ?? "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   usdcIssuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
@@ -14,8 +14,8 @@ export const config = {
     process.env.NEXT_PUBLIC_ACCOUNT_WASM_HASH ?? "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
   webauthnVerifier:
     process.env.NEXT_PUBLIC_WEBAUTHN_VERIFIER ?? "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
-  relayerUrl:
-    process.env.NEXT_PUBLIC_RELAYER_URL ?? "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev",
+  // Orbit's own fee-sponsor route (see src/app/api/relay). Override to use another kit-compatible relayer.
+  relayerUrl: process.env.NEXT_PUBLIC_RELAYER_URL ?? "/api/relay",
   explorerTx: (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`,
   explorerAccount: (a: string) =>
     a.startsWith("C")
