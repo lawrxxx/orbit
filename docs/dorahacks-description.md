@@ -1,6 +1,6 @@
 ## Why I built this
 
-Where I'm from, people save in an ajo. Mexico has tandas, India has chit funds. It works the same everywhere: a group of people you trust pays the same amount every round, and each round one of you takes the whole thing. No bank, no interest, just each other.
+In Nigeria people save in an ajo. Mexico has tandas, India has chit funds. It works the same everywhere: a group of people you trust pays the same amount every round, and each round one of you takes the whole thing. No bank, no interest, just each other.
 
 It breaks in two ways. Someone has to hold the money, and you have to hope they don't disappear with it. And once someone gets paid early, nothing stops them from quietly dropping out. It gets even harder when the group lives in different countries.
 
