@@ -2,11 +2,19 @@
 
 **One global savings product: start an orbit, everyone puts in each round, one member gets the payout. Trustless and cross-border.**
 
-**Who it's for:** people who already save in rotating groups (ajo, tanda, chit fund, susu) and want to do it with family and friends in other countries, without one person holding the cash.
-
 Orbit is one product for everyone, everywhere. It is inspired by rotating savings circles, which people know by many names (*ajo* and *esusu* in Nigeria, *tanda* in Mexico, *chit fund* in India, *hui* in China, *paluwagan* in the Philippines, *susu* in the Caribbean, *tontine* in West and Central Africa) on Stellar. Members sign in with a **passkey** (Face ID or fingerprint). They never hold XLM, and they see amounts in their **own currency**. A Soroban contract holds the pot, enforces the order, and records who paid.
 
 > Stellar **testnet** only. Test USDC, not real money.
+
+## Who it's for
+
+People who already save in rotating groups (ajo, tanda, chit fund, susu, paluwagan) and want to keep doing it when the group is spread across countries.
+
+- **Families and friends abroad.** An *ajo* with cousins in Lagos, Houston and London today means one person collecting cash or bank transfers, and paying transfer fees every round. In Orbit everyone pays in USDC from wherever they are, and the payout lands straight in the recipient's wallet.
+- **Groups that have been burned before.** The usual way a circle fails is that someone takes their payout early and stops paying, or the organiser holding the money disappears. In Orbit no person holds the money. Each member locks a deposit that covers what they still owe after their payout, so running off doesn't pay.
+- **People new to crypto.** Sign in with Face ID or a fingerprint. No seed phrase, no XLM for fees, and amounts shown in your own currency.
+
+It is not for strangers looking for a loan or a return on savings. It is the same circle people already trust, without the risky parts.
 
 ## For judges: 5 minutes
 
