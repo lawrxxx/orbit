@@ -92,7 +92,10 @@ export default function HomePage() {
             </div>
             <p className="t-figure mt-3">{balance == null ? "…" : local(balance)}</p>
             <p className="num mt-1.5 text-sm text-muted">{balance == null ? " " : `${balance.toFixed(2)} USDC on Stellar testnet`}</p>
-            <Button tone="secondary" size="sm" className="mt-5" onClick={faucet} pending={funding && "Adding…"}>Add test USDC</Button>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Button tone="secondary" size="sm" onClick={faucet} pending={funding && "Adding…"}>Add test USDC</Button>
+              {!!balance && <Link href="/send" className="tap text-sm text-forest underline decoration-forest/30 underline-offset-4">Send USDC</Link>}
+            </div>
           </section>
 
           {rest.length > 0 && (

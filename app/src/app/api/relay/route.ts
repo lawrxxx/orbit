@@ -8,6 +8,9 @@
 //   3. add_context_rule / remove_context_rule on a passkey wallet running the
 //      approved wallet WASM, authorised by that wallet itself (= adding or
 //      removing a backup passkey). Nothing else on a wallet is sponsored.
+//   4. USDC `transfer` where `from` is a passkey wallet running the approved
+//      wallet WASM and that wallet alone authorises it (= a member sending
+//      their own USDC out). No other token, method or sender.
 // Auth entries using source-account credentials are rejected, so the sponsor
 // account can never be made to authorize anything itself (e.g. a transfer).
 import { NextResponse } from "next/server";
@@ -57,6 +60,14 @@ async function validate(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEn
     const ic = f.invokeContract;
     const target = Address.fromScAddress(ic.contractAddress).toString();
     const fn = String(ic.functionName);
+    if (target === config.usdcSac) {
+      if (fn !== "transfer") return "Only USDC transfers are sponsored";
+      let from: string;
+      try { from = Address.fromScVal(ic.args[0]).toString(); } catch { return "Bad transfer arguments"; }
+      if (!from.startsWith("C") || (await walletWasmHash(server, from)) !== config.accountWasmHash) return "Only transfers from Orbit passkey wallets are sponsored";
+      if (auth.length === 0 || auth.some((a) => authAddress(a) !== from)) return "A wallet can only send its own USDC";
+      return null;
+    }
     if (target !== config.orbitContractId) {
       if (!WALLET_METHODS.has(fn)) return "Only Orbit calls are sponsored";
       if ((await walletWasmHash(server, target)) !== config.accountWasmHash) return "Only Orbit passkey wallets are sponsored";

@@ -20,7 +20,7 @@ Nothing in Orbit is tied to one place. You sign up with Face ID or a fingerprint
 
 Each person sees amounts in their own currency at today's rate: USD, NGN, MXN, INR, PHP, GBP or EUR. A payment reads as naira in Lagos and pounds in London, but it's the same USDC on-chain, so nobody loses out on conversion inside the group.
 
-You never need XLM, because Orbit pays the network fees. Every payment and payout has a public receipt on Stellar Expert that anyone in the group can open, wherever they are. If nobody presses the payout button, a timer sends it anyway, so a group spread across time zones doesn't wait on one person to be awake. You can add a backup passkey on a second phone, and your record of paying on time follows you into the next group.
+When you get paid, you can send your USDC to any Stellar address, like a family member's wallet or an exchange, and Orbit pays that fee too. You never need XLM, because Orbit pays the network fees. Every payment and payout has a public receipt on Stellar Expert that anyone in the group can open, wherever they are. If nobody presses the payout button, a timer sends it anyway, so a group spread across time zones doesn't wait on one person to be awake. You can add a backup passkey on a second phone, and your record of paying on time follows you into the next group.
 
 ## How it's built
 

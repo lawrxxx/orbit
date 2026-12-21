@@ -167,7 +167,7 @@ The "test key" sign-in creates an ordinary Stellar key and keeps its secret in `
 
 ### F-12 Sponsor and relay abuse (Low, open)
 
-`/api/relay` pays network fees. It only accepts calls to the Orbit contract's own methods and smart-wallet deploys for the approved wallet code, never source-account auth. It simulates every transaction and refuses fees over 5 XLM. The rate limit (30 per minute per IP) is kept in memory, so it resets per serverless instance and IPs can be rotated. Someone could drain the sponsor account's testnet XLM by sending many valid, cheap transactions. **Production mitigation:** a shared rate-limit store, per-wallet quotas and a sponsor balance alert.
+`/api/relay` pays network fees. It only accepts calls to the Orbit contract's own methods, smart-wallet deploys for the approved wallet code, signer changes a wallet authorises on itself, and USDC `transfer` where the sender is an approved passkey wallet that alone signs it. Never source-account auth. Sending USDC widens what the sponsor pays for: anyone with a passkey wallet can now make the sponsor pay for transfers of their own USDC. It can't move anyone else's money, because the wallet's own signature is checked on-chain. It simulates every transaction and refuses fees over 5 XLM. The rate limit (30 per minute per IP) is kept in memory, so it resets per serverless instance and IPs can be rotated. Someone could drain the sponsor account's testnet XLM by sending many valid, cheap transactions. **Production mitigation:** a shared rate-limit store, per-wallet quotas and a sponsor balance alert.
 
 ### Settlement asset risks
 

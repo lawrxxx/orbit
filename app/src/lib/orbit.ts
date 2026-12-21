@@ -48,6 +48,7 @@ export function explainError(e: unknown): string {
   const s = e instanceof Error ? e.message : String(e);
   const m = s.match(/Error\(Contract, #(\d+)\)/) ?? s.match(/#(\d+)/);
   if (m && ERRORS[Number(m[1])]) return `${ERRORS[Number(m[1])]} No money moved.`;
+  if (/trustline|TrustLine/i.test(s)) return "That address can't receive USDC yet. It needs a USDC trustline first. No money moved.";
   if (/resulting balance is not within the allowed range|balance/i.test(s)) return "You don't have enough USDC for this. No money moved. Add money and try again.";
   if (/NotAllowedError|cancel/i.test(s)) return "You cancelled the passkey prompt. No money moved.";
   if (/timeout|timed out|NOT_FOUND|PENDING|fetch|network/i.test(s)) return "We couldn't reach the Stellar network, so we can't confirm whether this went through. Check Receipts before trying again.";

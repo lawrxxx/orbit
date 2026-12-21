@@ -28,6 +28,8 @@ type Ctx = {
   logout: () => Promise<void>;
   /** Build, sign, submit an Orbit call. Resolves only after the network confirms success. */
   invoke: (method: string, args: Record<string, unknown>) => Promise<InvokeResult>;
+  /** Send USDC from this wallet to any Stellar address. Fees are sponsored. */
+  sendUsdc: (to: string, units: bigint) => Promise<InvokeResult>;
   requestUsdc: () => Promise<{ hash: string; amount: number }>;
   /** Adds a second passkey in its own rule, so either passkey can sign alone. Returns the recovery code. */
   addBackupPasskey: () => Promise<{ hash: string; code: string }>;
@@ -188,6 +190,39 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [session],
   );
 
+  const sendUsdc = useCallback(
+    async (to: string, units: bigint): Promise<InvokeResult> => {
+      if (!session) throw new Error("Sign in first.");
+      const testkey = session.mode === "testkey";
+      const kp = testkey ? Keypair.fromSecret(session.secret!) : null;
+      const tok: any = await contract.Client.from({
+        contractId: config.usdcSac,
+        rpcUrl: config.rpcUrl,
+        networkPassphrase: config.networkPassphrase,
+        ...(kp ? { publicKey: kp.publicKey(), ...contract.basicNodeSigner(kp, config.networkPassphrase) } : {}),
+      });
+      if (!testkey) {
+        const kit = await getKit();
+        if (!kit.contractId) {
+          let r = await kit.connectWallet().catch(() => null);
+          if (!r || r.contractId !== session.address)
+            r = await kit.connectWallet(session.credentialId ? { credentialId: session.credentialId } : { prompt: true });
+          if (!r || r.contractId !== session.address) throw new Error("We couldn't reconnect your passkey. Sign out and sign in again.");
+        }
+        const tx = await tok.transfer({ from: session.address, to, amount: units });
+        const res = await kit.signAndSubmit(tx);
+        if (!res.success) throw res.error ?? new Error("Transaction failed");
+        return { hash: res.hash };
+      }
+      const tx = await tok.transfer({ from: session.address, to, amount: units });
+      const sent = await tx.signAndSend();
+      const status = sent.getTransactionResponse?.status;
+      if (status && status !== "SUCCESS") throw new Error(`Transaction ${status}`);
+      return { hash: sent.sendTransactionResponse?.hash };
+    },
+    [session],
+  );
+
   /** The kit, connected to this session's passkey wallet. */
   const connectedKit = useCallback(async () => {
     if (!session || session.mode !== "passkey") throw new Error("Backup passkeys are only for passkey wallets.");
@@ -313,8 +348,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ session, ready, busy, createPasskey, connectPasskey, createTestKey, invoke, requestUsdc, logout, setCurrency, setCountry, addBackupPasskey, listBackups, removeBackup, recoverWithBackup }),
-    [session, ready, busy, createPasskey, connectPasskey, createTestKey, invoke, requestUsdc, logout, setCurrency, setCountry, addBackupPasskey, listBackups, removeBackup, recoverWithBackup],
+    () => ({ session, ready, busy, createPasskey, connectPasskey, createTestKey, invoke, sendUsdc, requestUsdc, logout, setCurrency, setCountry, addBackupPasskey, listBackups, removeBackup, recoverWithBackup }),
+    [session, ready, busy, createPasskey, connectPasskey, createTestKey, invoke, sendUsdc, requestUsdc, logout, setCurrency, setCountry, addBackupPasskey, listBackups, removeBackup, recoverWithBackup],
   );
   return <WalletCtx.Provider value={value}>{children}</WalletCtx.Provider>;
 }
