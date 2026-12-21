@@ -10,3 +10,4 @@ node_modules/
 scripts/.keys/
 test_snapshots/audit/
 orbit-demo.mp4
+contracts/orbit/test_snapshots/audit/
