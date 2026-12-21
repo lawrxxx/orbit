@@ -103,7 +103,7 @@ function CirclePage() {
           <header className="mt-4">
             <h1 className="t-title">{v.name}</h1>
             <p className="num mt-3 text-muted">
-              {local(v.amount)} {durationLabel(v.roundSecs)} · {v.status === Status.Forming ? `${v.members.length} of ${v.maxMembers} joined` : STATUS_LABEL[v.status]} · <span className="whitespace-nowrap text-olive">ORBIT-{id}</span>
+              {local(v.amount)} {durationLabel(v.roundSecs)} · {v.status === Status.Forming ? `${v.members.length} of ${v.maxMembers} joined` : STATUS_LABEL[v.status]} · <span className="whitespace-nowrap text-muted">ORBIT-{id}</span>
             </p>
           </header>
 
@@ -259,7 +259,7 @@ function CirclePage() {
                 let state: React.ReactNode = null;
                 if (active) {
                   state = v.paid.includes(a) ? <span className="text-forest">Paid</span>
-                    : v.covered.includes(a) ? <span className="text-olive">Covered</span>
+                    : v.covered.includes(a) ? <span className="text-charcoal">Covered</span>
                     : v.deferred.includes(a) ? <span className="text-clay-deep">Missed</span>
                     : <span className="text-muted">{deadlinePassed ? "Late" : "Not yet"}</span>;
                 }
@@ -284,7 +284,7 @@ function CirclePage() {
             {v.status === Status.Forming && v.maxMembers > v.members.length && (
               <p className="num mt-3 text-sm text-muted">{v.maxMembers - v.members.length} {v.maxMembers - v.members.length === 1 ? "place" : "places"} left. New members join the end of the line.</p>
             )}
-            <p className="mt-4 text-xs text-olive">Tap an address to give it a name. Names stay on this device.</p>
+            <p className="mt-4 text-xs text-muted">Tap an address to give it a name. Names stay on this device.</p>
           </Section>
 
           {v.status !== Status.Forming && (
@@ -304,7 +304,7 @@ function CirclePage() {
                 <li key={h.hash + i} className="border-b border-sand last:border-0">
                   <a href={config.explorerTx(h.hash)} target="_blank" rel="noreferrer" className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-3 text-[15px]">
                     <span className="group-hover:underline group-hover:decoration-forest/30 group-hover:underline-offset-4">{describe(h, name, local)}</span>
-                    <time className="num text-[13px] text-olive">{new Date(h.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
+                    <time className="num text-[13px] text-muted">{new Date(h.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
                   </a>
                 </li>
               ))}
@@ -314,7 +314,7 @@ function CirclePage() {
                 {allHistory ? "Show recent only" : `Show all ${history.length} entries`}
               </button>
             )}
-            <p className="mt-4 text-xs text-olive">Tap a line to see its public receipt on Stellar Expert.</p>
+            <p className="mt-4 text-xs text-muted">Tap a line to see its public receipt on Stellar Expert.</p>
           </Section>
         </div>
       </div>

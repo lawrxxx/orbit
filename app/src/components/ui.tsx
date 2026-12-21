@@ -62,9 +62,9 @@ export function Note({ tone = "neutral", title, children }: { tone?: "neutral" |
 export function Line({ k, v, strong }: { k: ReactNode; v: ReactNode; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-6 border-b border-sand py-3 last:border-0">
-      {/* The label gives way slowly so it stays on one line; figures never break mid-number. */}
-      <span className="shrink-[0.25] text-muted">{k}</span>
-      <span className={`num text-right text-charcoal ${strong ? "font-semibold" : ""}`}>{v}</span>
+      {/* The label takes the free space and wraps; the figure keeps up to 60% of the row. */}
+      <span className="min-w-0 flex-1 text-muted">{k}</span>
+      <span className={`num max-w-[60%] text-right text-charcoal ${strong ? "font-semibold" : ""}`}>{v}</span>
     </div>
   );
 }

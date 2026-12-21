@@ -102,7 +102,7 @@ export function IntroCards() {
               className={`tap h-2 rounded-full transition-all ${i === at ? "w-6 bg-forest" : "w-2 bg-sand-deep"}`} />
           ))}
         </div>
-        <p className="mt-3 text-center text-sm text-olive">{at < N - 1 ? "Swipe the card to see the next one." : "Swipe right to go back."}</p>
+        <p className="mt-3 text-center text-sm text-muted">{at < N - 1 ? "Swipe the card to see the next one." : "Swipe right to go back."}</p>
       </div>
 
       {/* Side by side: desktop */}

@@ -35,15 +35,15 @@ export function Shell({ children, back, width = "wide" }: { children: ReactNode;
             {tabs.map(({ href, label }) => (
               <li key={href}>
                 <Link href={href} aria-current={isActive(href) ? "page" : undefined}
-                  className={`text-[15px] underline-offset-[10px] transition-colors ${isActive(href) ? "font-semibold text-forest underline decoration-2" : "text-muted hover:text-forest"}`}>
+                  className={`tap text-[15px] underline-offset-[10px] transition-colors ${isActive(href) ? "font-semibold text-forest underline decoration-2" : "text-muted hover:text-forest"}`}>
                   {label}
                 </Link>
               </li>
             ))}
-            <li className="border-l border-sand-deep pl-8 text-[13px] text-olive">Testnet</li>
+            <li className="border-l border-sand-deep pl-8 text-[13px] text-muted">Testnet</li>
           </ul>
         </nav>
-        <span className="text-[13px] text-olive md:hidden">Testnet</span>
+        <span className="text-[13px] text-muted md:hidden">Testnet</span>
       </header>
 
       <main className={`rise mx-auto px-6 md:px-10 ${containers[width]} ${width === "narrow" ? "md:box-content" : ""}`}>

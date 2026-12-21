@@ -35,7 +35,7 @@ function Onboard() {
     <div className="mx-auto min-h-dvh max-w-[34rem] px-6 pb-16 md:pt-8">
       <header className="flex items-center justify-between py-6">
         <Link href="/" className="tap" aria-label="Orbit home"><Logo /></Link>
-        {!signin && <span className="num text-[13px] text-olive">Step {Math.min(step + 1, 3)} of 3</span>}
+        {!signin && <span className="num text-[13px] text-muted">Step {Math.min(step + 1, 3)} of 3</span>}
       </header>
 
       {signin ? (

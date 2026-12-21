@@ -47,7 +47,7 @@ export default function Landing() {
             <p className="num mt-2 font-serif text-4xl text-forest">$1,200</p>
             <p className="mt-1 text-xs text-muted">goes to Sam on Friday</p>
           </Ring>
-          <p className="mt-4 text-center text-xs text-olive">Example: six people paying $200 each.</p>
+          <p className="mt-4 text-center text-xs text-muted">Example: six people paying $200 each.</p>
         </div>
       </section>
 

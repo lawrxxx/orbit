@@ -135,15 +135,15 @@ function Lead({ v, me, local, name }: { v: CircleView; me: string; local: (n: nu
       {v.status === Status.Forming && (
         <dl className="num mt-8 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-sand-deep py-5 sm:grid-cols-3">
           <div><dt className="t-label">Joined</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.members.length} <span className="text-base text-muted">of {v.maxMembers}</span></dd></div>
-          <div><dt className="t-label">Each pays</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-olive">{durationLabel(v.roundSecs)}</dd></div>
+          <div><dt className="t-label">Each pays</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-muted">{durationLabel(v.roundSecs)}</dd></div>
           <div><dt className="t-label">Payout</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount * v.maxMembers)}</dd></div>
         </dl>
       )}
       {active && (
         <dl className="num mt-8 grid grid-cols-2 gap-y-5 border-y border-sand-deep py-5 sm:grid-cols-3">
-          <div><dt className="t-label">You pay</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-olive">{durationLabel(v.roundSecs)}</dd></div>
-          <div><dt className="t-label">Round</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.round + 1} <span className="text-base text-muted">of {v.totalRounds}</span></dd><dd className="mt-1 text-xs text-olive">payout {local(v.pot)}</dd></div>
-          {myTurnRound && <div><dt className="t-label">Your payout</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.pot)}</dd><dd className="mt-1 text-xs text-olive">{myTurnRound <= v.round ? "received" : myTurnRound === v.round + 1 ? "this round" : `round ${myTurnRound}`}</dd></div>}
+          <div><dt className="t-label">You pay</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-muted">{durationLabel(v.roundSecs)}</dd></div>
+          <div><dt className="t-label">Round</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.round + 1} <span className="text-base text-muted">of {v.totalRounds}</span></dd><dd className="mt-1 text-xs text-muted">payout {local(v.pot)}</dd></div>
+          {myTurnRound && <div><dt className="t-label">Your payout</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.pot)}</dd><dd className="mt-1 text-xs text-muted">{myTurnRound <= v.round ? "received" : myTurnRound === v.round + 1 ? "this round" : `round ${myTurnRound}`}</dd></div>}
         </dl>
       )}
 
@@ -167,7 +167,7 @@ function CircleRow({ v, me, local, name }: { v: CircleView; me: string; local: (
         </div>
         <div className="text-right">
           <Money usdc={v.amount} sub={false} className="text-[15px]" />
-          <p className="text-xs text-olive">{STATUS_LABEL[v.status]}</p>
+          <p className="text-xs text-muted">{STATUS_LABEL[v.status]}</p>
         </div>
       </Link>
     </li>

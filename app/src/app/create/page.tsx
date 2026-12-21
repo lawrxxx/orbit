@@ -96,7 +96,7 @@ export default function CreatePage() {
             <label className="mt-10 block" htmlFor="amt"><span className="t-label">Each member pays</span></label>
             <div className="flex items-baseline border-b border-sand-deep focus-within:border-forest">
               <input id="amt" className="num w-full bg-transparent py-2 font-serif text-[2.5rem] leading-none text-charcoal outline-none" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
-              <span className="text-olive">USDC</span>
+              <span className="text-muted">USDC</span>
             </div>
             <p className="num mt-2 h-5 text-sm text-muted">{cur !== "USD" && amt > 0 ? `About ${L(amt)} (estimate, not a live rate)` : ""}</p>
 

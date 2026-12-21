@@ -43,9 +43,9 @@ export default function ActivityPage() {
             {list.map((h, i) => (
               <li key={h.hash + i} className="border-b border-sand last:border-0">
                 <a href={config.explorerTx(h.hash)} target="_blank" rel="noreferrer" className="group grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 py-3.5 sm:grid-cols-[5rem_minmax(0,1fr)_auto]">
-                  <time className="num pt-0.5 text-[13px] text-olive">{new Date(h.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>
+                  <time className="num pt-0.5 text-[13px] text-muted">{new Date(h.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>
                   <span className="text-[15px] group-hover:underline group-hover:decoration-forest/30 group-hover:underline-offset-4">{describe(h, name, local)}</span>
-                  <span className="num col-start-2 text-[13px] text-olive sm:col-start-3">ORBIT-{h.circleId}</span>
+                  <span className="num col-start-2 text-[13px] text-muted sm:col-start-3">ORBIT-{h.circleId}</span>
                 </a>
               </li>
             ))}
