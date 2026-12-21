@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from "react";
 import { useWallet } from "@/lib/wallet";
 import { Logo } from "./Logo";
 import { BackLink } from "./ui";
+import { InstallPrompt } from "./InstallPrompt";
 
 const tabs = [
   { href: "/home", label: "Orbits" },
@@ -26,7 +27,7 @@ export function Shell({ children, back, width = "wide" }: { children: ReactNode;
   const isActive = (href: string) => path === href || (href === "/home" && (path.startsWith("/c/") || path === "/join"));
 
   return (
-    <div className="min-h-dvh pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-16">
+    <div className="min-h-dvh pb-[calc(7rem+env(safe-area-inset-bottom)+var(--install-h,0px))] md:pb-16">
       <header className="mx-auto flex max-w-[68rem] items-center justify-between gap-6 px-6 py-5 md:px-10 md:py-7">
         <Link href="/home" aria-label="Orbit home" className="tap"><Logo /></Link>
         <nav aria-label="Main" className="hidden md:block">
@@ -51,6 +52,7 @@ export function Shell({ children, back, width = "wide" }: { children: ReactNode;
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-sand-deep bg-ivory md:hidden">
+        {path === "/home" && <InstallPrompt />}
         <ul className="mx-auto grid max-w-[34rem] grid-cols-4">
           {tabs.map(({ href, label }) => (
             <li key={href}>

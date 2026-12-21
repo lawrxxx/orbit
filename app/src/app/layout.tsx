@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "Orbit: save together with people you trust",
   description:
     "A group pays the same amount each round and one person gets the whole amount, until everyone has had a turn. Runs on Stellar.",
+  appleWebApp: { capable: true, title: "Orbit", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#f6f3ea", width: "device-width", initialScale: 1, viewportFit: "cover" };
