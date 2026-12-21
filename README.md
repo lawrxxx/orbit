@@ -171,10 +171,14 @@ cd contracts && stellar contract build
 stellar keys generate me --network testnet --fund
 stellar contract deploy --wasm target/wasm32v1-none/release/orbit.wasm --source me --network testnet \
   -- --token CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
-# keep instance + code alive (rent is not paid in-call to keep user txs cheap)
+# keep instance + code alive (rent is not paid in-call to keep user txs cheap).
+# After that, the payout timer (/api/crank) extends them whenever under ~7 days remain.
 stellar contract extend --id <ID> --ledgers-to-extend 1000000 --durability persistent --source me --network testnet
 ORBIT_CONTRACT_ID=<ID> npm run bindings   # then set NEXT_PUBLIC_ORBIT_CONTRACT_ID
 ```
+
+### Payout timer
+`/api/crank` sends any payout the contract says is due (everyone paid, or the deadline passed), so rounds move on even if nobody presses the button. It simulates first and only submits what the contract accepts, and `payout` needs no one's signature, so the sponsor key only pays fees. It also extends the contract's TTL when it runs low. It runs every 10 minutes from GitHub Actions (`.github/workflows/payout-timer.yml`) and daily from Vercel cron. Set `CRON_SECRET` to require `Authorization: Bearer <secret>`. Check it on testnet with `CRANK_URL=http://localhost:3000/api/crank npx tsx scripts/crank-check.ts`.
 
 ### Deployment
 Deployed at https://orbit-blue-psi.vercel.app (`TREASURY_SECRET` set for production and preview). To deploy your own:

@@ -34,6 +34,7 @@ function Face({ i, last }: { i: number; last?: boolean }) {
 export function IntroCards() {
   const [at, setAt] = useState(0);
   const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const [leaving, setLeaving] = useState<0 | 1 | -1>(0); // direction the top card is flying
   const start = useRef<{ x: number; y: number; id: number; locked?: "x" | "y" } | null>(null);
 
@@ -55,20 +56,23 @@ export function IntroCards() {
     const mx = e.clientX - s.x, my = e.clientY - s.y;
     if (!s.locked && Math.abs(mx) + Math.abs(my) > 8) {
       s.locked = Math.abs(mx) > Math.abs(my) ? "x" : "y";
-      if (s.locked === "x") (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      if (s.locked === "x") {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        setDragging(true);
+      }
     }
     if (s.locked === "x") setDx(mx);
   };
   const up = () => {
     const s = start.current;
     start.current = null;
+    setDragging(false);
     if (!s || s.locked !== "x") return;
     if (dx < -SWIPE && at < N - 1) go(at + 1);
     else if (dx > SWIPE && at > 0) go(at - 1);
     else setDx(0);
   };
 
-  const dragging = !!start.current?.locked;
   const topX = leaving ? leaving * 520 : dx;
 
   return (

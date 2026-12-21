@@ -25,5 +25,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck -w app
+      - run: npm run lint -w app
       - run: npm run test -w app
       - run: npm run build -w app

@@ -35,7 +35,7 @@ function CirclePage() {
   const [history, setHistory] = useState<HistoryItem[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [agree, setAgree] = useState(false);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [allHistory, setAllHistory] = useState(false);
 
   const reqId = useRef(0);

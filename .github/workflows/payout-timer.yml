@@ -1,0 +1,14 @@
+name: payout timer
+# Calls the live app's /api/crank every 10 minutes so rounds move on even if
+# nobody presses "Send the payout". The route only sends payouts the contract
+# says are due. (Vercel's free plan only allows a daily cron, so this fills the gap.)
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  crank:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --max-time 90 https://orbit-blue-psi.vercel.app/api/crank
