@@ -10,6 +10,15 @@ import { useWallet } from "@/lib/wallet";
 import { explainError, usdcBalance } from "@/lib/orbit";
 import { toUnits } from "@/lib/config";
 
+/** USDC token errors use their own numbers, so don't read them as Orbit errors. */
+function sendError(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/trustline|#13\b/i.test(m)) return "That address can't receive USDC yet. It needs to add USDC first. No money moved.";
+  if (/balance/i.test(m)) return "You don't have enough USDC for this. No money moved.";
+  if (/Error\(Contract, #\d+\)/.test(m)) return "The USDC token rejected this transfer. No money moved.";
+  return explainError(e);
+}
+
 export default function SendPage() {
   const { session, ready, sendUsdc } = useWallet();
   const local = useLocal();
@@ -46,7 +55,7 @@ export default function SendPage() {
       setTo("");
       toast({ kind: "ok", text: `Sent ${local(amt)} (${amt.toFixed(2)} USDC).`, hash });
     } catch (e) {
-      toast({ kind: "err", text: explainError(e) });
+      toast({ kind: "err", text: sendError(e) });
       load();
     } finally {
       setBusy(false);
