@@ -1,39 +1,38 @@
-## The problem
+## Why I built this
 
-Hundreds of millions of people save in rotating groups: an ajo, esusu, adashe, tanda or chit fund. Everyone pays the same amount each round, and each round one member takes the whole payout. It works on trust, and it breaks in two ways. Someone has to hold the money, and a member who gets paid early can stop paying. It's even harder when the group lives in different countries.
+Where I'm from, people save in an ajo. Mexico has tandas, India has chit funds. It works the same everywhere: a group of people you trust pays the same amount every round, and each round one of you takes the whole thing. No bank, no interest, just each other.
 
-## How it works
+It breaks in two ways. Someone has to hold the money, and you have to hope they don't disappear with it. And once someone gets paid early, nothing stops them from quietly dropping out. It gets even harder when the group lives in different countries.
 
-Orbit puts the group in a Soroban contract on Stellar, so nobody holds the money.
+## How Orbit works
 
-- Everyone pays each round in USDC. The contract sends the payout, in the order people joined.
-- Members lock a deposit that matches what they could still owe after their payout. The first person locks the most, the last locks nothing.
-- If someone misses after their payout, their deposit covers it.
-- If someone misses before their payout, it becomes an IOU that the contract takes out of their payout and sends to who they owe.
-- The orbit never pauses, and members who pay every round end exactly even.
-- There is no admin key and no upgrade function. Anyone can check the books at /proof.
+I put the group in a Soroban contract on Stellar, so nobody has to hold the money.
 
-## Key features
+You pay each round in USDC, and the contract sends the payout to whoever's turn it is, in the order people joined. The people who get paid early lock a deposit that matches what they could still owe. The first person locks the most, and the last person locks nothing.
 
-- Sign up with a passkey (Face ID or fingerprint). No seed phrase, no password.
-- Fees are paid for you, so members never need XLM.
-- Amounts show in your own currency (USD, NGN, MXN, INR, PHP, GBP, EUR) at daily exchange rates, while money always moves as USDC.
-- Invite by link, join, pay, and get paid. Every step links to its receipt on Stellar Expert.
-- A payout timer checks every orbit and sends due payouts, so rounds move on even if nobody presses the button.
-- Backup passkeys on a second device, and a record of on-time payments that follows you between orbits.
+If someone stops paying after they've been paid, their deposit covers it. If they miss before their turn, it becomes an IOU, and the contract takes it out of their payout and sends it to whoever they owe. Nobody has to chase anyone. The group never gets stuck, and everyone who paid every round ends exactly even.
 
-## Tech stack
+There's no admin key and no upgrade function, not even for me. Anyone can open /proof and check that the books add up.
 
-- Soroban smart contract in Rust (soroban-sdk), with 33 tests checking that what the orbits say they hold always matches the contract's real USDC balance.
-- Next.js app with passkey smart wallets (smart-account-kit) and @stellar/stellar-sdk.
-- A narrowly scoped fee-sponsor relay, and a payout timer run by GitHub Actions.
-- Circle's testnet USDC on Stellar testnet.
+## What you can do
 
-## Hackathon requirements
+Sign up with Face ID or a fingerprint. There's no seed phrase and no password, and you never need XLM because Orbit pays the network fees. You see amounts in your own currency at today's rate, but the money always moves as USDC.
+
+Start an orbit, send the invite link, pay each round and get paid on your turn. Every step has a receipt you can open on Stellar Expert. If nobody presses the payout button, a timer sends it anyway. You can add a backup passkey on a second phone, and your record of paying on time follows you into the next orbit.
+
+## How it's built
+
+- Soroban contract in Rust, with 33 tests that check the money it says it holds always matches its real USDC balance
+- Next.js app with passkey smart wallets (smart-account-kit) and @stellar/stellar-sdk
+- A small fee-sponsor relay that only signs for Orbit actions, and a payout timer on GitHub Actions
+- Circle's testnet USDC on Stellar testnet
+
+## Try it
 
 - Live app: https://orbit-blue-psi.vercel.app
-- Live check of the books: https://orbit-blue-psi.vercel.app/proof
-- Repo: https://github.com/lawrxxx/orbit
-- Contract (testnet): CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU
-- Run it: `npm install && npm run demo`. Full steps, env vars and tx hashes are in the README.
-- Testnet only, with test USDC, not real money. The contract hasn't been audited. Its limits are listed in the README.
+- Check the books: https://orbit-blue-psi.vercel.app/proof
+- Code: https://github.com/lawrxxx/orbit
+- Contract: CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU
+- Run it yourself: `npm install && npm run demo`. Setup, env vars and tx hashes are in the README.
+
+To be clear: this is testnet only, with test USDC, not real money. The contract hasn't been audited, and I've listed what's still missing in the README.
