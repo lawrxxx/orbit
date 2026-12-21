@@ -7,6 +7,12 @@ parts are sped up and labelled "sped up Nx" in the corner. The missed payment,
 the IOU, the repayment, close and /proof play at normal speed. Nothing is
 staged: it's one real orbit, start to finish.
 
+`orbit-demo-2min-vo.mp4` has this voice-over already mixed in. It was generated
+with Kokoro (an open-source text-to-speech model, voice `af_heart`), with a few
+lines shortened to fit: the opening, "Orbit runs that group on Stellar...", and
+the close drops "There's no admin key". Re-record it in your own voice if you
+can; a real voice is better.
+
 | Time | On screen | Say |
 |---|---|---|
 | 0:00 | Landing page | "People everywhere save in rotating groups. An ajo, a tanda, a chit fund. Everyone pays in each round and one person takes it all. But someone has to hold the money, and it breaks when someone gets paid early and stops paying." |
