@@ -123,7 +123,7 @@ function CirclePage() {
               )}
             </Ring>
             {active && v.deadline && (
-              <dl className="num mt-8 grid grid-cols-3 border-y border-sand-deep py-4 text-center [&_dd]:px-1 [&_dd]:text-[15px] min-[360px]:[&_dd]:text-base min-[400px]:[&_dd]:text-lg">
+              <dl className="num mt-8 grid grid-cols-[1fr_1.5fr_1fr] border-y border-sand-deep py-4 text-center [&_dd]:px-1 max-[399px]:[&_dd]:text-base">
                 <div><dt className="t-label">Paid</dt><dd className="mt-1 text-lg text-charcoal">{v.paid.length + v.covered.length} of {v.totalRounds}</dd></div>
                 <div className="border-x border-sand"><dt className="t-label">Still owed</dt><dd className="mt-1 text-lg text-charcoal">{local(Math.max(v.remaining, 0))}</dd></div>
                 <div><dt className="t-label">{deadlinePassed ? "Deadline passed" : "Due"}</dt><dd className={`mt-1 text-lg ${deadlinePassed ? "text-clay-deep" : "text-charcoal"}`}>{relDay(v.deadline, now)}</dd></div>
