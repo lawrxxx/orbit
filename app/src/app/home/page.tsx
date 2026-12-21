@@ -79,7 +79,7 @@ export default function HomePage() {
                 <LinkButton href="/create">Start an orbit</LinkButton>
                 <LinkButton href="/join" tone="quiet">Join with a code</LinkButton>
               </div>
-              {balance === 0 && <p className="mt-6 max-w-[46ch] text-sm text-muted">You'll need some test USDC first. Joining locks a deposit the size of one payment.</p>}
+              {balance === 0 && <p className="mt-6 max-w-[46ch] text-sm text-muted">You'll need some test USDC first. Joining locks a deposit for the rounds left after your turn. The last person in line locks nothing.</p>}
             </section>
           )}
         </div>

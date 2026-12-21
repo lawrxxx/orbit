@@ -80,15 +80,18 @@ export default function Landing() {
       <section className="rule grid gap-6 py-12 md:grid-cols-[1fr_1.4fr] md:gap-10 md:py-16">
         <h2 className="t-section text-[1.75rem] text-balance">What happens when someone doesn't pay</h2>
         <div className="space-y-6 text-[17px] leading-relaxed">
-          <p>Everyone locks a deposit the size of one payment when they join. If someone misses a payment, their deposit pays it. The miss is also added to their history, which other orbits can see.</p>
-          <p className="text-muted">A deposit only covers one missed payment. If someone misses again, payouts stop and everyone gets back what's left. We'd rather you know that up front.</p>
+          <p>When you join, you lock a deposit for the rounds left after your turn. The first person paid locks the most. The last person locks nothing. If someone stops paying after they've been paid, their deposit covers it.</p>
+          <p className="text-muted">If someone misses before their turn, the person paid that round gets it back from the late member's payout. The orbit keeps going, and a member who always pays can't lose money. Every miss goes on the member's record, which other orbits can see. You can <Link href="/proof" className="text-forest underline decoration-forest/30 underline-offset-4">check the contract's numbers live</Link>.</p>
           <p className="text-muted">You don't need a crypto wallet, and we pay the network fees. You see amounts in your own currency, but the money is held in USDC, a digital dollar.</p>
         </div>
       </section>
 
       <footer className="rule flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-muted">
         <span>Orbit runs on the Stellar test network. It uses test money, not real money.</span>
-        <a className="text-forest underline decoration-forest/30 underline-offset-4" href="https://github.com/lawrxxx/orbit">Source</a>
+        <span className="flex gap-6">
+          <Link className="text-forest underline decoration-forest/30 underline-offset-4" href="/proof">Check the numbers</Link>
+          <a className="text-forest underline decoration-forest/30 underline-offset-4" href="https://github.com/lawrxxx/orbit">Source</a>
+        </span>
       </footer>
     </div>
   );

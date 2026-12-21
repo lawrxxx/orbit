@@ -6,9 +6,28 @@ Orbit is one product for everyone, everywhere. It is inspired by rotating saving
 
 > Stellar **testnet** only. Test USDC, not real money.
 
+## For judges: 5 minutes
+
+1. **Use it live:** https://orbit-blue-psi.vercel.app. Sign up with a passkey, tap "Add test USDC", start an orbit. Open the invite link in a second browser profile to join as someone else. Pick the "2 min (demo)" round length to see a deadline pass.
+2. **Check the books:** https://orbit-blue-psi.vercel.app/proof reads the contract live and checks that what every orbit says it holds adds up to the contract's real USDC balance.
+3. **Run it yourself:** `npm install && npm run demo`. This one command creates a testnet treasury key, funds it, writes `app/.env.local`, builds and starts the app on http://localhost:3000.
+4. **Run the proofs:** `npm run contract:test` (33 tests, 200 randomized orbits), `npm run e2e` (a full orbit on testnet with a missed payment, ~2 min).
+
+### What's real and what isn't
+
 | | |
 |---|---|
-| Live app | **https://orbit-blue-psi.vercel.app** (verified: passkey sign-up, sponsored wallet deploy, faucet, `create_circle` → [`82dd7173…`](https://stellar.expert/explorer/testnet/tx/82dd717391b4873ff88071a87ebc81aa317eded9ec9e9ccd1533daf63a165c37)) |
+| Money | Circle's testnet USDC, moved by a Soroban contract on testnet. No mocks, no fake balances. |
+| Fees | Paid by Orbit's own relay (`/api/relay`), which only signs Orbit calls and wallet setup. Users never hold XLM. |
+| Passkeys | Real WebAuthn smart wallets (smart-account-kit). Tested in Chromium with virtual authenticators; test on your own phone for the real thing. |
+| Local currency | Static display rates, labelled as estimates. Money always moves in USDC. |
+| Names | Orbit and member names stay on your device and in invite links. Nothing personal goes on-chain. |
+| "Collect" | When a payout can't reach a frozen account, the money is held for the member to collect later. Covered by contract tests; it can't be triggered on testnet because passkey wallets can't be frozen there. |
+| Security | A self-review, not an audit. See [SECURITY_AUDIT.md](SECURITY_AUDIT.md). |
+
+| | |
+|---|---|
+| Live app | **https://orbit-blue-psi.vercel.app** (full browser flow run against the live site on Dec 21 with four passkey wallets: join, leave, a miss turned IOU [`aef04e99…`](https://stellar.expert/explorer/testnet/tx/aef04e990c6a5fb09ba0a6206c75667b6dad2aff2553d4c28a33bb50a403c32b), close [`ee366288…`](https://stellar.expert/explorer/testnet/tx/ee366288037e4a1115e25321e06ac1ff1104a07d4e7b13b126d83b07fef80774)). Live check of the books: [/proof](https://orbit-blue-psi.vercel.app/proof) |
 | Orbit contract (testnet) | [`CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU`](https://stellar.expert/explorer/testnet/contract/CCZSBF3BZLNF4WGSIGN2TVLOTWLTE3R44DAV3A5SDQBGJ7HR5KOSREOU) |
 | USDC (Circle testnet, SAC) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) (issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`) |
 

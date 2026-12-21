@@ -18,6 +18,7 @@
     "test": "npm run contract:test && npm run typecheck -w app && npm run test -w app",
     "postinstall": "npm run build -w orbit-client",
     "ui-e2e": "node scripts/ui-e2e.cjs",
+    "demo-video": "node scripts/demo-video.cjs",
     "recovery-e2e": "node scripts/recovery-e2e.cjs",
     "demo": "tsx scripts/demo.ts"
   },
