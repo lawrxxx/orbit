@@ -61,6 +61,12 @@ No gradients, glows, glass effects or dark mode. One shadow exists, on toasts on
   - desktop ≥ 1024: two columns where content has two natural halves
 - **Desktop splits:** the dashboard is focus (left) plus money and other orbits (right). Orbit detail is the ring and action (left, sticky) plus payout order and ledger (right). Record is history plus settings.
 
+- **Responsive rules** (checked from 320px to 1680px with `npm run ui-e2e` and a width sweep):
+  - No horizontal scroll at any width. Grid children that hold fixed-size things (the ring) get `min-w-0`.
+  - Every tap target is at least about 44px. Small text links and quiet buttons use the `tap` utility, which enlarges the hit area without changing layout. `Button tone="quiet"` and `BackLink` already have it.
+  - Figures never break mid-number. In a `Line`, the value wraps at spaces and the label gives way slowly.
+  - The bottom bar and toasts respect the iPhone safe areas (`viewport-fit=cover`, `env(safe-area-inset-*)`).
+
 ## Components (`app/src/components/ui.tsx`)
 
 Keep the set small. If a pattern appears once, it lives in its screen.

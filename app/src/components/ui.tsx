@@ -7,7 +7,7 @@ type Tone = "primary" | "secondary" | "quiet";
 const tones: Record<Tone, string> = {
   primary: "bg-forest text-ivory hover:bg-forest-soft disabled:bg-sand disabled:text-olive",
   secondary: "bg-sand text-forest hover:bg-sand-deep disabled:text-olive",
-  quiet: "!min-h-0 !px-0 text-forest underline decoration-forest/30 underline-offset-[5px] hover:decoration-forest disabled:text-olive disabled:no-underline",
+  quiet: "tap !min-h-0 !px-0 text-forest underline decoration-forest/30 underline-offset-[5px] hover:decoration-forest disabled:text-olive disabled:no-underline",
 };
 const base =
   "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] font-semibold transition-colors duration-150 disabled:cursor-not-allowed";
@@ -62,7 +62,8 @@ export function Note({ tone = "neutral", title, children }: { tone?: "neutral" |
 export function Line({ k, v, strong }: { k: ReactNode; v: ReactNode; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-6 border-b border-sand py-3 last:border-0">
-      <span className="text-muted">{k}</span>
+      {/* The label gives way slowly so it stays on one line; figures never break mid-number. */}
+      <span className="shrink-[0.25] text-muted">{k}</span>
       <span className={`num text-right text-charcoal ${strong ? "font-semibold" : ""}`}>{v}</span>
     </div>
   );
@@ -105,5 +106,5 @@ export function Select({ label, value, onChange, children }: { label: string; va
 }
 
 export function BackLink({ href }: { href: string }) {
-  return <Link href={href} className="inline-block py-2 text-[15px] text-forest hover:underline hover:underline-offset-4">← Back</Link>;
+  return <Link href={href} className="tap inline-block py-2 text-[15px] text-forest hover:underline hover:underline-offset-4">← Back</Link>;
 }

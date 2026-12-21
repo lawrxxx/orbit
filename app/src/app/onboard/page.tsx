@@ -34,7 +34,7 @@ function Onboard() {
   return (
     <div className="mx-auto min-h-dvh max-w-[34rem] px-6 pb-16 md:pt-8">
       <header className="flex items-center justify-between py-6">
-        <Link href="/"><Logo /></Link>
+        <Link href="/" className="tap" aria-label="Orbit home"><Logo /></Link>
         {!signin && <span className="num text-[13px] text-olive">Step {Math.min(step + 1, 3)} of 3</span>}
       </header>
 
@@ -82,10 +82,10 @@ function Onboard() {
             </div>
           )}
           {step > 0 && <button className="mt-6 py-2 text-[15px] text-forest" onClick={() => setStep(step - 1)}>← Back</button>}
-          <p className="mt-10 text-sm text-muted">Already have a passkey? <button className="text-forest underline underline-offset-4" disabled={!!busy} onClick={() => run(() => connectPasskey(currency))}>Sign in</button></p>
+          <p className="mt-10 text-sm text-muted">Already have a passkey? <button className="tap text-forest underline underline-offset-4" disabled={!!busy} onClick={() => run(() => connectPasskey(currency))}>Sign in</button></p>
 
           <div className="mt-14 border-t border-sand-deep pt-5">
-            <button className="text-sm text-muted underline underline-offset-4" onClick={() => setAdvanced((a) => !a)}>Advanced</button>
+            <button className="tap text-sm text-muted underline underline-offset-4" onClick={() => setAdvanced((a) => !a)}>Advanced</button>
             {advanced && (
               <div className="mt-4 space-y-4">
                 <Note title="Use a test key instead of a passkey">Creates a throwaway key saved in this browser. It pays its own test network fees. Handy for trying Orbit as several people in different browser profiles.</Note>

@@ -26,9 +26,9 @@ export function Shell({ children, back, width = "wide" }: { children: ReactNode;
   const isActive = (href: string) => path === href || (href === "/home" && (path.startsWith("/c/") || path === "/join"));
 
   return (
-    <div className="min-h-dvh pb-28 md:pb-16">
+    <div className="min-h-dvh pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-16">
       <header className="mx-auto flex max-w-[68rem] items-center justify-between gap-6 px-6 py-5 md:px-10 md:py-7">
-        <Link href="/home" aria-label="Orbit home"><Logo /></Link>
+        <Link href="/home" aria-label="Orbit home" className="tap"><Logo /></Link>
         <nav aria-label="Main" className="hidden md:block">
           <ul className="flex items-center gap-8">
             {tabs.map(({ href, label }) => (
@@ -55,7 +55,7 @@ export function Shell({ children, back, width = "wide" }: { children: ReactNode;
           {tabs.map(({ href, label }) => (
             <li key={href}>
               <Link href={href} aria-current={isActive(href) ? "page" : undefined}
-                className={`-mt-px flex justify-center border-t-2 pb-6 pt-3.5 text-[13px] ${isActive(href) ? "border-forest font-semibold text-forest" : "border-transparent text-muted"}`}>
+                className={`-mt-px flex min-h-14 justify-center border-t-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3.5 text-[13px] ${isActive(href) ? "border-forest font-semibold text-forest" : "border-transparent text-muted"}`}>
                 {label}
               </Link>
             </li>

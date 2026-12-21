@@ -26,7 +26,7 @@ export default function RecoverPage() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-[34rem] px-6 pb-16 md:pt-8">
-      <header className="py-6"><Link href="/"><Logo /></Link></header>
+      <header className="py-6"><Link href="/" className="tap" aria-label="Orbit home"><Logo /></Link></header>
       <div className="rise pt-10">
         <h1 className="t-title">Use your backup passkey</h1>
         <p className="mt-3 text-muted">Paste the recovery code you saved when you added the backup. Then approve with the backup passkey.</p>
@@ -36,7 +36,7 @@ export default function RecoverPage() {
         <div className="mt-8">
           <Note title="No backup?">Without a backup passkey, a lost wallet can't be recovered. Orbit has no master key, by design.</Note>
         </div>
-        <p className="mt-6 text-center text-sm text-muted"><Link className="text-forest underline underline-offset-4" href="/onboard?mode=signin">Back to sign in</Link></p>
+        <p className="mt-6 text-center text-sm text-muted"><Link className="tap text-forest underline underline-offset-4" href="/onboard?mode=signin">Back to sign in</Link></p>
       </div>
     </div>
   );

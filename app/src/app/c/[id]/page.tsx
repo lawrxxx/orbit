@@ -296,7 +296,7 @@ function CirclePage() {
             </Section>
           )}
 
-          <Section title="Payment history" aside={<a className="text-forest underline decoration-forest/30 underline-offset-4" href={config.explorerAccount(config.orbitContractId)} target="_blank" rel="noreferrer">Contract ↗</a>}>
+          <Section title="Payment history" aside={<a className="tap text-forest underline decoration-forest/30 underline-offset-4" href={config.explorerAccount(config.orbitContractId)} target="_blank" rel="noreferrer">Contract ↗</a>}>
             {history == null && <p className="text-muted">Loading payments…</p>}
             {history?.length === 0 && <p className="text-muted">Nothing in the last seven days. The network only keeps about a week of history.</p>}
             <ul>
@@ -310,7 +310,7 @@ function CirclePage() {
               ))}
             </ul>
             {history && history.length > 8 && (
-              <button className="mt-4 text-sm text-forest underline decoration-forest/30 underline-offset-4" onClick={() => setAllHistory((x) => !x)}>
+              <button className="tap mt-4 text-sm text-forest underline decoration-forest/30 underline-offset-4" onClick={() => setAllHistory((x) => !x)}>
                 {allHistory ? "Show recent only" : `Show all ${history.length} entries`}
               </button>
             )}

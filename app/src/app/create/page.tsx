@@ -1,11 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Shell } from "@/components/Shell";
-import { Button, Line, Note, Options } from "@/components/ui";
+import { Button, Line, LinkButton, Note, Options } from "@/components/ui";
 import { useWallet } from "@/lib/wallet";
 import { useToast } from "@/components/Toast";
-import { explainError, getCircleCount, readClient } from "@/lib/orbit";
+import { explainError, getCircleCount, readClient, usdcBalance } from "@/lib/orbit";
 import { toUnits } from "@/lib/config";
 import { formatLocal, formatUsdc } from "@/lib/fx";
 import { durationLabel } from "@/lib/view";
@@ -32,6 +32,11 @@ export default function CreatePage() {
   const [members, setMembers] = useState(4);
   const [secs, setSecs] = useState(604800);
   const [busy, setBusy] = useState(false);
+  const [balance, setBalance] = useState<number | null>(null);
+  // Read the wallet's USDC on the review step so a short balance is caught before signing.
+  useEffect(() => {
+    if (step === 2 && session) usdcBalance(session.address).then(setBalance).catch(() => setBalance(null));
+  }, [step, session]);
   const amt = Number(amount) || 0;
   const cur = session?.currency ?? "USD";
   const L = (n: number) => formatLocal(n, cur);
@@ -126,7 +131,14 @@ export default function CreatePage() {
                 {`Deposits depend on your place in line. You're paid first, so you lock one payment for each round after yours: ${L(deposit)}. The next person locks ${L(amt * (members - 2))}, and the last person locks nothing. If someone stops paying after their payout, their deposit covers it. If someone misses before their payout, it comes out of their payout later. A member who always pays can't lose money. If fewer people join, deposits shrink when you start and the difference is returned.`}
               </Note>
             </div>
-            <Button wide className="mt-10" pending={busy && "Waiting for the network…"} onClick={submit}>Create and lock {L(deposit)}</Button>
+            {balance != null && balance < deposit ? (
+              <div className="mt-10">
+                <Note tone="clay" title="Not enough USDC">You have {L(balance)} ({formatUsdc(balance)}). The deposit needs {L(deposit)}. Nothing has been sent.</Note>
+                <LinkButton wide className="mt-6" href="/home">Add test USDC on the home screen</LinkButton>
+              </div>
+            ) : (
+              <Button wide className="mt-10" pending={busy && "Waiting for the network…"} onClick={submit}>Create and lock {L(deposit)}</Button>
+            )}
           </div>
         )}
         {step > 0 && !busy && <button className="mt-6 py-2 text-[15px] text-forest" onClick={() => setStep(step - 1)}>← Back</button>}

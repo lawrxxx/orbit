@@ -30,7 +30,7 @@ export default function ProfilePage() {
     <Shell>
       <header className="mt-4">
             <h1 className="t-title">{session.name || "Orbit member"}</h1>
-            <button className="num mt-2 text-sm text-muted underline decoration-sand-deep underline-offset-4 hover:decoration-forest" onClick={() => navigator.clipboard.writeText(session.address).then(() => toast({ kind: "ok", text: "Address copied." }))}>
+            <button className="tap num mt-2 text-sm text-muted underline decoration-sand-deep underline-offset-4 hover:decoration-forest" onClick={() => navigator.clipboard.writeText(session.address).then(() => toast({ kind: "ok", text: "Address copied." }))}>
               {session.address.slice(0, 6)}…{session.address.slice(-6)} · Copy address
             </button>
           </header>
@@ -77,8 +77,8 @@ export default function ProfilePage() {
             <Line k="Sign-in" v={session.mode === "passkey" ? "Passkey on this device" : "Test key"} />
             <Line k="Network fees" v={session.mode === "passkey" ? "Paid by Orbit" : "Paid by you, in test XLM"} />
             <div className="mt-6 flex flex-wrap gap-6 text-[15px]">
-              <a className="text-forest underline decoration-forest/30 underline-offset-4" href={config.explorerAccount(session.address)} target="_blank" rel="noreferrer">Wallet on Stellar Expert ↗</a>
-              <button className="text-clay-deep underline decoration-clay/40 underline-offset-4" onClick={async () => { await logout(); router.replace("/"); }}>Sign out</button>
+              <a className="tap text-forest underline decoration-forest/30 underline-offset-4" href={config.explorerAccount(session.address)} target="_blank" rel="noreferrer">Wallet on Stellar Expert ↗</a>
+              <button className="tap text-clay-deep underline decoration-clay/40 underline-offset-4" onClick={async () => { await logout(); router.replace("/"); }}>Sign out</button>
             </div>
             {session.mode === "testkey" && <p className="mt-3 text-xs text-muted">Signing out deletes this test key from the browser. You can't get it back.</p>}
           </Section>
@@ -168,7 +168,7 @@ function Backup() {
               </Note>
             </div>
           )}
-          <button className="mt-5 text-sm text-clay-deep underline decoration-clay/40 underline-offset-4" disabled={!!busy} onClick={() => remove(backups[0].ruleId)}>{busy === "remove" ? "Removing…" : "Remove backup passkey"}</button>
+          <button className="tap mt-5 text-sm text-clay-deep underline decoration-clay/40 underline-offset-4" disabled={!!busy} onClick={() => remove(backups[0].ruleId)}>{busy === "remove" ? "Removing…" : "Remove backup passkey"}</button>
         </>
       )}
     </Section>

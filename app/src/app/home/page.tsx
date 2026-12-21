@@ -88,7 +88,7 @@ export default function HomePage() {
           <section className="mt-12 border-t border-sand-deep pt-6 lg:mt-0 lg:border-t-0 lg:pt-0">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className="t-label">Money available</h2>
-              <button onClick={() => load()} className="text-sm text-forest underline decoration-forest/30 underline-offset-4">Refresh</button>
+              <button onClick={() => load()} className="tap text-sm text-forest underline decoration-forest/30 underline-offset-4">Refresh</button>
             </div>
             <p className="t-figure mt-3">{balance == null ? "…" : local(balance)}</p>
             <p className="num mt-1.5 text-sm text-muted">{balance == null ? " " : `${balance.toFixed(2)} USDC on Stellar testnet`}</p>
@@ -104,8 +104,8 @@ export default function HomePage() {
 
           {top && (
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-[15px]">
-              <Link href="/create" className="text-forest underline decoration-forest/30 underline-offset-4">Start an orbit</Link>
-              <Link href="/join" className="text-forest underline decoration-forest/30 underline-offset-4">Join with a code</Link>
+              <Link href="/create" className="tap text-forest underline decoration-forest/30 underline-offset-4">Start an orbit</Link>
+              <Link href="/join" className="tap text-forest underline decoration-forest/30 underline-offset-4">Join with a code</Link>
             </div>
           )}
 
@@ -150,7 +150,7 @@ function Lead({ v, me, local, name }: { v: CircleView; me: string; local: (n: nu
       <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
         <LinkButton href={`/c/${v.id}`}>{due ? `Pay ${local(v.amount)}` : v.canPayout ? "Send the payout" : v.status === Status.Completed ? "Close and return deposits" : "Open orbit"}</LinkButton>
         {due && v.deadline && <span className="text-sm text-muted">due {relDay(v.deadline)}</span>}
-        {due && <Link href={`/c/${v.id}`} className="text-sm text-forest underline decoration-forest/30 underline-offset-4">View orbit</Link>}
+        {due && <Link href={`/c/${v.id}`} className="tap text-sm text-forest underline decoration-forest/30 underline-offset-4">View orbit</Link>}
       </div>
     </section>
   );

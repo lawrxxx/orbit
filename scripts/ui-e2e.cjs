@@ -10,7 +10,7 @@ const SHOTS = process.env.SHOTS || require('os').tmpdir();
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 async function user(browser, name, cur) {
-  const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2 });
+  const ctx = await browser.newContext({ viewport: { width: Number(process.env.WIDTH || 400), height: 860 }, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) log(name, 'console.error:', m.text().slice(0, 200)); });
   const cdp = await ctx.newCDPSession(page);

@@ -22,15 +22,15 @@ export default function Landing() {
   }, [ready, session, router]);
 
   return (
-    <div className="mx-auto max-w-[68rem] px-6 md:px-10">
+    <div className="mx-auto max-w-[68rem] overflow-x-clip px-6 md:px-10">
       <header className="flex items-center justify-between py-5 md:py-7">
         <Logo />
-        <Link href="/onboard?mode=signin" className="text-[15px] text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest">Sign in</Link>
+        <Link href="/onboard?mode=signin" className="tap text-[15px] text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest">Sign in</Link>
       </header>
 
       {/* Opening */}
       <section className="grid items-center gap-10 pb-16 pt-8 md:grid-cols-[1.15fr_1fr] md:pt-16">
-        <div className="rise">
+        <div className="rise min-w-0">
           <p className="text-[15px] font-semibold text-forest">Group savings</p>
           <h1 className="t-display mt-5">
             Save together with<br /><em className="font-normal">people you trust.</em>
@@ -43,7 +43,7 @@ export default function Landing() {
             <span className="text-sm text-muted">No password. You sign in with a passkey.</span>
           </div>
         </div>
-        <div className="relative">
+        <div className="relative min-w-0">
           <Ring size={300} turning label="Illustration of an orbit with six members" seats={[
             { state: "received" }, { state: "received" }, { state: "receiving" }, { state: "paid" }, { state: "paid" }, { state: "waiting" },
           ]}>
@@ -89,8 +89,8 @@ export default function Landing() {
       <footer className="rule flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-muted">
         <span>Orbit runs on the Stellar test network. It uses test money, not real money.</span>
         <span className="flex gap-6">
-          <Link className="text-forest underline decoration-forest/30 underline-offset-4" href="/proof">Check the numbers</Link>
-          <a className="text-forest underline decoration-forest/30 underline-offset-4" href="https://github.com/lawrxxx/orbit">Source</a>
+          <Link className="tap text-forest underline decoration-forest/30 underline-offset-4" href="/proof">Check the numbers</Link>
+          <a className="tap text-forest underline decoration-forest/30 underline-offset-4" href="https://github.com/lawrxxx/orbit">Source</a>
         </span>
       </footer>
     </div>

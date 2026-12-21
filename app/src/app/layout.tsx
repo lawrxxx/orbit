@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "A group pays the same amount each round and one person gets the whole amount, until everyone has had a turn. Runs on Stellar.",
 };
 
-export const viewport: Viewport = { themeColor: "#f6f3ea", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#f6f3ea", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

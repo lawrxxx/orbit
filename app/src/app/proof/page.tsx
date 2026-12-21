@@ -20,7 +20,7 @@ const RUNS = [
   { k: "Passkey run: fee-sponsored payment", h: "3f69f7aef54bbb1761d5b8e449593fb62a4cc3d8b5eef4ee8ecbaf9d3205f2f1" },
 ];
 
-const link = "text-forest underline decoration-forest/30 underline-offset-4";
+const link = "tap text-forest underline decoration-forest/30 underline-offset-4";
 
 export default function ProofPage() {
   const [f, setF] = useState<Facts | null>(null);
@@ -51,7 +51,7 @@ export default function ProofPage() {
   return (
     <div className="mx-auto max-w-[68rem] px-6 pb-16 md:px-10">
       <header className="flex items-center justify-between py-5 md:py-7">
-        <Link href="/" aria-label="Orbit home"><Logo /></Link>
+        <Link href="/" aria-label="Orbit home" className="tap"><Logo /></Link>
         <span className="text-[15px] text-olive">Testnet</span>
       </header>
 

@@ -37,6 +37,12 @@ body {
   input:focus-visible, select:focus-visible { outline: none; }
 }
 
+/* Bigger hit area for small text links and buttons, without changing layout. */
+@utility tap {
+  position: relative;
+  &::after { content: ""; position: absolute; inset: -12px -8px; }
+}
+
 @utility num { font-variant-numeric: tabular-nums lining-nums; }
 
 /* Type roles */
