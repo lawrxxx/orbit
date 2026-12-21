@@ -24,7 +24,6 @@ cut, generated with Kokoro (an open-source text-to-speech model, voice
 | 1:46 | Receipts | "Every step is a real transaction on Stellar testnet." |
 | 1:53 | Proof page | "And anyone can check the books. Orbit. Save together, without anyone holding the money." |
 
-The table above this one is the earlier draft.
 
 ## full version
 
