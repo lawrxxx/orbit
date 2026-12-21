@@ -191,7 +191,7 @@ Set the Vercel project's root directory to `app`. `app/vercel.json` already runs
 |---|---|
 | Soroban contract: orbits, position-priced deposits, IOUs, strikes, payouts, refunds, reputation | **Implemented & verified on testnet** |
 | Real Circle testnet USDC transfers | **Implemented & verified** |
-| Passkey smart wallets (smart-account-kit, OZ stellar-accounts v0.8) | **Implemented & verified** in Chromium with virtual authenticators. Real-device testing on iOS/Android not done |
+| Passkey smart wallets (smart-account-kit, OZ stellar-accounts v0.8) | **Implemented & verified** in Chromium with virtual authenticators. Also tested by hand on a real iPhone (Safari). Android not yet tested on a real device |
 | Fee sponsorship (users hold 0 XLM) | **Implemented & verified** via Orbit's own `/api/relay`. SDF's public relayer can't be used (origin allowlist and `execute`-only) |
 | Test USDC faucet | **Implemented** (server treasury, 25 USDC/request, in-memory rate limit). Testnet only |
 | Local currency | **Static rates, labelled** "static reference rates (not live)" with a date. No verified testnet FX oracle with NGN/MXN/INR/PHP pairs was found |
