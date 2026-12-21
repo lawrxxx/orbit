@@ -1,6 +1,8 @@
 # Orbit — people everywhere save together.
 
-**One global savings product: start an orbit, everyone puts in each round, one member takes the pot. Trustless and cross-border.**
+**One global savings product: start an orbit, everyone puts in each round, one member gets the payout. Trustless and cross-border.**
+
+**Who it's for:** people who already save in rotating groups (ajo, tanda, chit fund, susu) and want to do it with family and friends in other countries, without one person holding the cash.
 
 Orbit is one product for everyone, everywhere. It is inspired by rotating savings circles, which people know by many names (*ajo* and *esusu* in Nigeria, *tanda* in Mexico, *chit fund* in India, *hui* in China, *paluwagan* in the Philippines, *susu* in the Caribbean, *tontine* in West and Central Africa) on Stellar. Members sign in with a **passkey** (Face ID or fingerprint). They never hold XLM, and they see amounts in their **own currency**. A Soroban contract holds the pot, enforces the order, and records who paid.
 
@@ -11,7 +13,8 @@ Orbit is one product for everyone, everywhere. It is inspired by rotating saving
 1. **Use it live:** https://orbit-blue-psi.vercel.app. Sign up with a passkey, tap "Add test USDC", start an orbit. Open the invite link in a second browser profile to join as someone else. Pick the "2 min (demo)" round length to see a deadline pass.
 2. **Check the books:** https://orbit-blue-psi.vercel.app/proof reads the contract live and checks that what every orbit says it holds adds up to the contract's real USDC balance.
 3. **Run it yourself:** `npm install && npm run demo`. This one command creates a testnet treasury key, funds it, writes `app/.env.local`, builds and starts the app on http://localhost:3000.
-4. **Run the proofs:** `npm run contract:test` (33 tests, 200 randomized orbits), `npm run e2e` (a full orbit on testnet with a missed payment, ~2 min).
+4. **Rounds move on their own:** a payout timer (`/api/crank`) runs every 10 minutes and sends any payout the contract says is due, so nobody has to press the button. See [Payout timer](#payout-timer).
+5. **Run the proofs:** `npm run contract:test` (33 tests, 200 randomized orbits), `npm run e2e` (a full orbit on testnet with a missed payment, ~2 min).
 
 ### What's real and what isn't
 
@@ -19,7 +22,7 @@ Orbit is one product for everyone, everywhere. It is inspired by rotating saving
 |---|---|
 | Money | Circle's testnet USDC, moved by a Soroban contract on testnet. No mocks, no fake balances. |
 | Fees | Paid by Orbit's own relay (`/api/relay`), which only signs Orbit calls and wallet setup. Users never hold XLM. |
-| Passkeys | Real WebAuthn smart wallets (smart-account-kit). Tested in Chromium with virtual authenticators; test on your own phone for the real thing. |
+| Passkeys | Real WebAuthn smart wallets (smart-account-kit). Tested in Chromium with virtual authenticators, and by hand on a real iPhone (Safari) and a real Android phone. |
 | Local currency | Static display rates, labelled as estimates. Money always moves in USDC. |
 | Names | Orbit and member names stay on your device and in invite links. Nothing personal goes on-chain. |
 | "Collect" | When a payout can't reach a frozen account, the money is held for the member to collect later. Covered by contract tests; it can't be triggered on testnet because passkey wallets can't be frozen there. |
@@ -128,7 +131,7 @@ Browser run (`scripts/ui-e2e.cjs`: four **passkey** wallets, every tx **fee-spon
 | last payout; IOU repaid from Raj's payout | [`b73f07e7…`](https://stellar.expert/explorer/testnet/tx/b73f07e73129df5e0180e8ca3ef53550827888ed6c3f5feba1671dc65466fb62) |
 | close and return deposits | [`2e82b75a…`](https://stellar.expert/explorer/testnet/tx/2e82b75abb2be117699c8b5580750f5994ef241e6f26838e46e7ad9cfa5aa90d) |
 
-## Run it
+## How to run
 
 Prereqs: Node 22+, Rust (with `rustup target add wasm32v1-none`), [stellar-cli 30.x](https://developers.stellar.org/docs/tools/cli/install-cli).
 
