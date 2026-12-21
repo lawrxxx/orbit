@@ -122,3 +122,5 @@ Keep the set small. If a pattern appears once, it lives in its screen.
 - Uppercase eyebrows, gradient text or glow.
 - Dashboard statistics with no decision attached.
 - Mock data in place of contract state.
+
+Exception: the landing intro cards (`IntroCards.tsx`) are a swipeable deck of rounded forest cards, at the user's request. Keep that pattern to the landing page.
