@@ -6,11 +6,13 @@ import { Button, Line, Note, Section, Select } from "@/components/ui";
 import { useWallet } from "@/lib/wallet";
 import { useToast } from "@/components/Toast";
 import { explainError, getReputation, type Reputation } from "@/lib/orbit";
-import { COUNTRIES, CURRENCIES, FX_AS_OF, SETTLEMENT, type Currency } from "@/lib/fx";
+import { COUNTRIES, CURRENCIES, FX_AS_OF, SETTLEMENT, fx, type Currency } from "@/lib/fx";
+import { useFx } from "@/components/Money";
 import { config } from "@/lib/config";
 
 export default function ProfilePage() {
   const { session, setCurrency, setCountry, logout } = useWallet();
+  useFx();
   const toast = useToast();
   const router = useRouter();
   const [rep, setRep] = useState<Reputation | null>(null);
@@ -66,7 +68,7 @@ export default function ProfilePage() {
               </Select>
             </div>
             <p className="num mt-4 text-sm leading-relaxed text-muted">
-              We convert using fixed rates from {FX_AS_OF}, not live prices. {session.currency !== "USD" && <>1 USD = {CURRENCIES[session.currency].rate} {session.currency}. </>}You always pay in {SETTLEMENT.asset}. Changing this only changes how amounts are shown.
+              {fx.live ? <>We convert using daily rates from {fx.asOf}.</> : <>We convert using fixed rates from {FX_AS_OF}, not live prices.</>} {session.currency !== "USD" && <>1 USD = {+CURRENCIES[session.currency].rate.toFixed(2)} {session.currency}. </>}You always pay in {SETTLEMENT.asset}. Changing this only changes how amounts are shown.
             </p>
           </Section>
 

@@ -8,6 +8,7 @@ import { useToast } from "@/components/Toast";
 import { explainError, getCircleCount, readClient, usdcBalance } from "@/lib/orbit";
 import { toUnits } from "@/lib/config";
 import { formatLocal, formatUsdc } from "@/lib/fx";
+import { useFx } from "@/components/Money";
 import { durationLabel } from "@/lib/view";
 import { saveOrbitName } from "@/lib/orbitNames";
 
@@ -39,6 +40,7 @@ export default function CreatePage() {
   }, [step, session]);
   const amt = Number(amount) || 0;
   const cur = session?.currency ?? "USD";
+  useFx();
   const L = (n: number) => formatLocal(n, cur);
   // Deposits are priced by payout position: the creator is first in line and
   // locks one payment per later round. The last person locks nothing.

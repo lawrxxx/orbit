@@ -10,7 +10,7 @@ IOU repaid from the debtor's payout, close with deposits returned, receipts
 linking to Stellar Expert, the /proof page, the payout timer.
 
 What isn't real and must not be implied:
-real money (it's test USDC), live exchange rates (they're fixed and labelled),
+real money (it's test USDC), real-time exchange rates (they're daily rates, display only),
 cash in or out through a bank or anchor (not built), users (none yet), an audit
 (there isn't one).
 

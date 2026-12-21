@@ -76,7 +76,7 @@ function Onboard() {
                 <Options label="Display currency" value={currency} onChange={setCurrency}
                   options={(Object.keys(CURRENCIES) as Currency[]).map((c) => ({ value: c, label: <span className="num">{c}</span>, hint: CURRENCIES[c].label }))} />
               </div>
-              <div className="mt-8"><Note title={`Payments are in ${SETTLEMENT.asset}`}>All money in Orbit is held and paid in {SETTLEMENT.asset}, a digital dollar, on {SETTLEMENT.network}. Amounts in other currencies are estimates using fixed rates, not live prices.</Note></div>
+              <div className="mt-8"><Note title={`Payments are in ${SETTLEMENT.asset}`}>All money in Orbit is held and paid in {SETTLEMENT.asset}, a digital dollar, on {SETTLEMENT.network}. Amounts in other currencies are estimates using daily exchange rates.</Note></div>
               <Button wide className="mt-10" pending={busy} disabled={!name.trim()} onClick={() => run(() => createPasskey(name.trim(), currency, country))}>Create passkey</Button>
               <p className="mt-4 text-center text-sm text-muted">Your device will ask for your face, fingerprint or PIN. We pay the network fees.</p>
             </div>

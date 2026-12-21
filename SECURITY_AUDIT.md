@@ -173,7 +173,7 @@ The "test key" sign-in creates an ordinary Stellar key and keeps its secret in `
 
 - **Depeg:** orbits settle in USDC. If USDC loses its peg, every balance in the contract loses value with it. Orbit can't protect against this.
 - **Issuer controls:** the issuer can freeze accounts and, for assets with clawback enabled, take funds back. F-02 makes a freeze affect only the frozen member. A clawback from the contract's own balance would break `held == balance`; that would need an issuer action against the contract address. Testnet USDC here is a test asset with a test issuer, not Circle's.
-- **Display rates:** local currency figures use static rates in the app, labelled "estimate, not a live rate". They can be days or months out of date. All money moves in USDC. The create screen shows the USDC deposit next to the estimate; other screens show the estimate only, which should be reviewed before mainnet.
+- **Display rates:** local currency figures use daily rates from open.er-api.com, with fixed fallback rates if that fails. A rate far from the fallback is ignored. They are estimates and can be a day out of date. All money moves in USDC. The create screen shows the USDC deposit next to the estimate; other screens show the estimate only, which should be reviewed before mainnet.
 
 ### Network and RPC failures
 

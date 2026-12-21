@@ -1,10 +1,15 @@
 "use client";
+import { useSyncExternalStore } from "react";
 import { useWallet } from "@/lib/wallet";
-import { formatLocal, formatUsdc, type Currency } from "@/lib/fx";
+import { formatLocal, formatUsdc, fxStore, type Currency } from "@/lib/fx";
+
+/** Re-render when live rates arrive. */
+export const useFx = () => useSyncExternalStore(fxStore.subscribe, fxStore.get, () => 0);
 
 /** Local currency first; USDC as the quiet truth underneath. */
 export function Money({ usdc, className = "", sub = true }: { usdc: number; className?: string; sub?: boolean }) {
   const { session } = useWallet();
+  useFx();
   const cur: Currency = session?.currency ?? "USD";
   return (
     <span className={`num ${className}`}>
@@ -16,6 +21,7 @@ export function Money({ usdc, className = "", sub = true }: { usdc: number; clas
 
 export function useLocal() {
   const { session } = useWallet();
+  useFx();
   const cur: Currency = session?.currency ?? "USD";
   return (usdc: number) => formatLocal(usdc, cur);
 }

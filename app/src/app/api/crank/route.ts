@@ -12,11 +12,23 @@
 import { NextResponse } from "next/server";
 import { Contract, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { config } from "@/lib/config";
-import { Status, listCircles } from "@/lib/orbit";
+import { Status, getCircle, getCircleCount, type Circle } from "@/lib/orbit";
 
 export const maxDuration = 60;
 
-const SCAN = 100; // newest orbits to check
+const BATCH = 25; // orbits read at once, so a big scan doesn't flood the RPC
+
+/** Every running orbit, newest first, read in batches. */
+async function runningOrbits(): Promise<Circle[]> {
+  const n = await getCircleCount();
+  const out: Circle[] = [];
+  for (let top = n; top > 0; top -= BATCH) {
+    const ids = Array.from({ length: Math.min(BATCH, top) }, (_, i) => top - i);
+    const got = await Promise.all(ids.map(getCircle));
+    for (const c of got) if (c && c.status === Status.Active) out.push(c);
+  }
+  return out;
+}
 const TTL_MIN = 17_280 * 7; // extend when under ~7 days left
 const TTL_EXTEND = 17_280 * 30; // to ~30 days
 let lastRun = 0;
@@ -65,7 +77,7 @@ async function run(req: Request) {
   const orbit = new Contract(config.orbitContractId);
   const now = BigInt(Math.floor(Date.now() / 1000));
 
-  const running = (await listCircles(SCAN)).filter((c) => c.status === Status.Active);
+  const running = await runningOrbits();
   const payouts: { orbit: number; result: string }[] = [];
   for (const c of running) {
     // Cheap pre-filter: past the deadline. Fully paid rounds are usually paid out by the app already.

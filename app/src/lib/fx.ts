@@ -1,8 +1,8 @@
-// Local currency display.
-// No verified on-chain FX oracle with NGN/MXN/INR/PHP pairs was found on Stellar
-// testnet, so these are STATIC, approximate reference rates (USD → X), captured
-// manually on the date below. They are for display only — every on-chain amount
-// is USDC. The UI always labels them as static.
+// Local currency display. Display only: every on-chain amount is USDC.
+// No testnet FX oracle has NGN/MXN/INR/PHP pairs, so the app reads daily rates
+// from open.er-api.com through /api/fx. Until that loads, or if it fails, it uses
+// the fixed fallback rates below (USD -> X, captured on FX_AS_OF). The UI says
+// which one it is showing.
 export const FX_AS_OF = "2026-12-20";
 export const FX_SOURCE = "static reference rates (not live)";
 
@@ -18,12 +18,39 @@ export const CURRENCIES: Record<Currency, { rate: number; symbol: string; label:
   EUR: { rate: 0.92, symbol: "€", label: "Euro", locale: "de-DE" },
 };
 
+/** Which rates are in use. Changes once, when /api/fx answers. */
+export const fx = { live: false, asOf: FX_AS_OF };
+const listeners = new Set<() => void>();
+let version = 0;
+
+/** Apply rates from /api/fx. Ignores any rate far from the fallback, so a bad feed can't show nonsense. */
+export function applyRates(rates: Partial<Record<Currency, number>>, asOf: string) {
+  let changed = false;
+  for (const k of Object.keys(CURRENCIES) as Currency[]) {
+    const r = rates[k], base = FALLBACK[k];
+    if (k === "USD" || typeof r !== "number" || !isFinite(r) || r < base * 0.5 || r > base * 2) continue;
+    CURRENCIES[k].rate = r;
+    changed = true;
+  }
+  if (!changed) return;
+  fx.live = true;
+  fx.asOf = asOf;
+  version++;
+  listeners.forEach((l) => l());
+}
+export const fxStore = {
+  subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
+  get: () => version,
+};
+
 export function formatLocal(usdc: number, cur: Currency): string {
   const c = CURRENCIES[cur];
   const v = usdc * c.rate;
   const digits = v >= 1000 ? 0 : 2;
   return new Intl.NumberFormat(c.locale, { style: "currency", currency: cur, maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v);
 }
+
+const FALLBACK = Object.fromEntries(Object.entries(CURRENCIES).map(([k, v]) => [k, v.rate])) as Record<Currency, number>;
 
 export function formatUsdc(usdc: number): string {
   return `${usdc.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} USDC`;

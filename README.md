@@ -104,7 +104,7 @@ The fees matter here. A savings group might make dozens of small transactions a 
 | On-chain reputation | Circles joined and completed, rounds on time, strikes | Implemented and verified | `get_reputation`; shown on Profile. Nothing uses it to gate joining yet |
 | Activity history | Payments and payouts with explorer links | Implemented, not independently verified | Activity screen. Limited to about 7 days of RPC events |
 | Collect money that couldn't be delivered | Holds a payout for a frozen account to `claim` later | Implemented, not independently verified on testnet | Covered by contract tests. Can't be triggered on testnet because passkey wallets can't be frozen there |
-| Local currency display | Shows amounts in your currency | Partially implemented | Fixed rates in `app/src/lib/fx.ts`, labelled as not live |
+| Local currency display | Shows amounts in your currency | Implemented | Daily rates from open.er-api.com via `/api/fx`, with fixed fallback rates in `app/src/lib/fx.ts`. Display only |
 | Install as an app | Add to home screen on iPhone and Android | Implemented, not independently verified | Prompt on the home screen on mobile |
 | Local cash in and out (anchors) | Turn local money into USDC and back | Planned | Not started |
 
@@ -245,7 +245,7 @@ Every write extends the entry's TTL. The contract instance and code are extended
 | On-chain | Off-chain |
 |---|---|
 | USDC balances and transfers | Orbit and member names (on your device and in the invite link) |
-| Orbits, members, payout order, rounds | Currency conversion for display (fixed rates) |
+| Orbits, members, payout order, rounds | Currency conversion for display (daily rates from open.er-api.com) |
 | Deposits, IOUs, strikes, reputation | Finding orbits (the app scans the newest 40) |
 | Events for every change | Fee payment and the payout timer (server routes) |
 
@@ -269,7 +269,7 @@ No names, phone numbers or emails are written on-chain.
 - **Activity history** only goes back as far as the RPC keeps events, about 7 days.
 - **Names are per device.** Other members show as short addresses until you name them.
 - **Finding orbits** scans the newest 40. At scale this needs an indexer.
-- **Currency rates are fixed**, labelled "static reference rates (not live)" with a date. I couldn't find a testnet FX oracle with NGN, MXN, INR and PHP pairs.
+- **Currency rates come from an outside API.** I couldn't find a testnet FX oracle with NGN, MXN, INR and PHP pairs, so `/api/fx` reads daily rates from open.er-api.com (cached for an hour). If it fails, or a rate is far off, the app uses fixed fallback rates and says so on Profile. Rates are for display only. Money always moves as USDC.
 
 #### how specific risks are handled
 
@@ -282,7 +282,7 @@ No names, phone numbers or emails are written on-chain.
 #### still needs investigation
 
 - An independent audit of the contract and the relay.
-- How the payout timer behaves with many active orbits (it checks the newest 100).
+- How the payout timer behaves with many active orbits. It checks every orbit, 25 at a time, so a very large number would need an indexer to stay within the 60 second limit.
 - Behaviour on mainnet with real USDC, fees and anchors.
 
 ### project status and future work
@@ -293,7 +293,7 @@ No names, phone numbers or emails are written on-chain.
 - Passkey wallets, backup passkeys and recovery
 - Sponsored fees, the test USDC faucet, the payout timer
 - The full app: sign up, create, join, leave, pay, payout, close, activity, profile, the `/proof` page
-- Local currency display with fixed rates
+- Local currency display with daily rates
 - Install-as-app support on mobile
 - CI with contract tests, typecheck, lint, unit tests and a build
 
