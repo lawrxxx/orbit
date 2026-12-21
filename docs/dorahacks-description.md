@@ -14,6 +14,14 @@ If someone stops paying after they've been paid, their deposit covers it. If the
 
 There's no admin key and no upgrade function, not even for me. Anyone can open /proof and check that the books add up.
 
+## Built for groups that live everywhere
+
+These groups don't stay in one country anymore. Cousins in Lagos, London and Houston still want to save together, but today that means someone collecting cash, bank transfers that cost a lot and take days, and three currencies nobody can keep straight.
+
+Orbit gives the whole group one currency underneath: USDC on Stellar. Everyone pays the same amount, wherever they live, and payments settle in seconds for a fraction of a cent, which Orbit covers. On top of that, each person sees amounts in their own currency (USD, NGN, MXN, INR, PHP, GBP or EUR), so a payment reads as naira in Lagos and pounds in London while it's the same USDC on-chain.
+
+Nothing in it is tied to one place. A passkey works on any modern phone, the invite is just a link, and there's no bank account or local ID to sign up. The part that isn't built yet is turning cash into USDC and back. That needs Stellar anchors in each country, and it's the next step.
+
 ## What you can do
 
 Sign up with Face ID or a fingerprint. There's no seed phrase and no password, and you never need XLM because Orbit pays the network fees. You see amounts in your own currency at today's rate, but the money always moves as USDC.
