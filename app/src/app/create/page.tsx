@@ -124,7 +124,7 @@ export default function CreatePage() {
               <Line k="You pay" v={`${L(amt)} ${durationLabel(secs)}`} />
               <Line k="Rounds" v={members} />
               <Line k="You receive" v={`${L(amt * members)}, round 1`} />
-              <Line k="Deposit, locked now" v={<span>{L(deposit)} <span className="text-muted">({formatUsdc(deposit)})</span></span>} strong />
+              <Line k="Deposit, locked now" v={<span>{L(deposit)}{cur !== "USD" && <> <span className="text-muted">({formatUsdc(deposit)})</span></>}</span>} strong />
             </div>
             <div className="mt-8">
               <Note tone="clay" title="About the deposit">
@@ -133,7 +133,7 @@ export default function CreatePage() {
             </div>
             {balance != null && balance < deposit ? (
               <div className="mt-10">
-                <Note tone="clay" title="Not enough USDC">You have {L(balance)} ({formatUsdc(balance)}). The deposit needs {L(deposit)}. Nothing has been sent.</Note>
+                <Note tone="clay" title="Not enough USDC">You have {L(balance)}{cur !== "USD" && ` (${formatUsdc(balance)})`}. The deposit needs {L(deposit)}. Nothing has been sent.</Note>
                 <LinkButton wide className="mt-6" href="/home">Add test USDC on the home screen</LinkButton>
               </div>
             ) : (
