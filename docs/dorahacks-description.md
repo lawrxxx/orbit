@@ -17,9 +17,9 @@ Orbit puts the group in a Soroban contract on Stellar, so nobody holds the money
 
 - Sign up with a passkey (Face ID or fingerprint). No seed phrase, no password.
 - Fees are paid for you, so members never need XLM.
-- Amounts show in your own currency (NGN, USD, EUR, GBP, MXN, INR, PHP and more), while money moves as USDC.
+- Amounts show in your own currency (USD, NGN, MXN, INR, PHP, GBP, EUR) at daily exchange rates, while money always moves as USDC.
 - Invite by link, join, pay, and get paid. Every step links to its receipt on Stellar Expert.
-- A payout timer sends due payouts, so rounds move on even if nobody presses the button.
+- A payout timer checks every orbit and sends due payouts, so rounds move on even if nobody presses the button.
 - Backup passkeys on a second device, and a record of on-time payments that follows you between orbits.
 
 ## Tech stack
