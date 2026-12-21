@@ -8,7 +8,7 @@ import { LinkButton } from "./ui";
 // forward from the stack. On desktop the four cards sit side by side.
 
 const CARDS: { t: string; d: ReactNode }[] = [
-  { t: "Save together.", d: "Everyone pays the same amount each round. One person gets the whole pot, in the order you joined, until everyone has had a turn." },
+  { t: "Save together.", d: "Everyone pays the same amount each round. One person gets the payout, in the order you joined, until everyone has had a turn." },
   { t: "Nobody holds the cash.", d: "A contract on Stellar holds the money and pays it out. There's no organiser who can disappear with it." },
   {
     t: "No one can run off.",
