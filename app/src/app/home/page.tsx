@@ -133,7 +133,7 @@ function Lead({ v, me, local, name }: { v: CircleView; me: string; local: (n: nu
       <p className="mt-3 max-w-[46ch] text-lg leading-relaxed text-muted">{l.detail}</p>
 
       {v.status === Status.Forming && (
-        <dl className="num mt-8 grid grid-cols-3 border-y border-sand-deep py-5">
+        <dl className="num mt-8 grid grid-cols-2 gap-x-4 gap-y-5 border-y border-sand-deep py-5 sm:grid-cols-3">
           <div><dt className="t-label">Joined</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.members.length} <span className="text-base text-muted">of {v.maxMembers}</span></dd></div>
           <div><dt className="t-label">Each pays</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-olive">{durationLabel(v.roundSecs)}</dd></div>
           <div><dt className="t-label">Payout</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount * v.maxMembers)}</dd></div>
