@@ -8,13 +8,15 @@ Orbit is one product for everyone, everywhere. It is inspired by rotating saving
 
 ## Who it's for
 
-People who already save in rotating groups (ajo, tanda, chit fund, susu, paluwagan) and want to keep doing it when the group is spread across countries.
+Anyone who already saves in a rotating group (ajo, esusu, tanda, chit fund, susu, paluwagan) and has people in it who live in different countries.
 
-- **Families and friends abroad.** An *ajo* with cousins in Lagos, Houston and London today means one person collecting cash or bank transfers, and paying transfer fees every round. In Orbit everyone pays in USDC from wherever they are, and the payout lands straight in the recipient's wallet.
-- **Groups that have been burned before.** The usual way a circle fails is that someone takes their payout early and stops paying, or the organiser holding the money disappears. In Orbit no person holds the money. Each member locks a deposit that covers what they still owe after their payout, so running off doesn't pay.
-- **People new to crypto.** Sign in with Face ID or a fingerprint. No seed phrase, no XLM for fees, and amounts shown in your own currency.
+That's common. Families spread out, but the ajo keeps going. Usually one person collects everyone's money by bank transfer or remittance, pays fees each time, and hands it on. Everyone has to trust that person, and everyone has to trust that whoever gets paid early keeps paying after.
 
-It is not for strangers looking for a loan or a return on savings. It is the same circle people already trust, without the risky parts.
+Orbit takes that person out. The money sits in a contract, everyone pays in USDC from wherever they are, and the payout goes straight to whoever's turn it is. If you get paid early, part of your deposit stays locked until you've paid back in, so taking the money and leaving doesn't work.
+
+You don't need to know anything about crypto to use it. You sign in with your phone's Face ID or fingerprint, you never need XLM, and amounts show in your own currency.
+
+It's not a lending or investment app. It's the same savings group, run so nobody has to hold the money.
 
 ## For judges: 5 minutes
 
