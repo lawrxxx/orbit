@@ -142,7 +142,7 @@ function Lead({ v, me, local, name }: { v: CircleView; me: string; local: (n: nu
       {active && (
         <dl className="num mt-8 grid grid-cols-2 gap-y-5 border-y border-sand-deep py-5 sm:grid-cols-3">
           <div><dt className="t-label">You pay</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.amount)}</dd><dd className="mt-1 text-xs text-muted">{durationLabel(v.roundSecs)}</dd></div>
-          <div><dt className="t-label">Round</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.round + 1} <span className="text-base text-muted">of {v.totalRounds}</span></dd><dd className="mt-1 text-xs text-muted">payout {local(v.pot)}</dd></div>
+          <div><dt className="t-label">Round</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{v.round + 1} <span className="text-base text-muted">of {v.totalRounds}</span></dd><dd className="mt-1 text-xs text-muted">{local(v.pot)} to {v.members[v.round] === me ? "you" : name(v.members[v.round])}</dd></div>
           {myTurnRound && <div><dt className="t-label">Your payout</dt><dd className="mt-1 font-serif text-[1.6rem] leading-none">{local(v.pot)}</dd><dd className="mt-1 text-xs text-muted">{myTurnRound <= v.round ? "received" : myTurnRound === v.round + 1 ? "this round" : `round ${myTurnRound}`}</dd></div>}
         </dl>
       )}

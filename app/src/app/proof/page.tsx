@@ -49,7 +49,7 @@ export default function ProofPage() {
   const members = f ? f.circles.reduce((s, c) => s + c.members.length, 0) : 0;
 
   return (
-    <div className="mx-auto max-w-[68rem] px-6 pb-16 md:px-10">
+    <main className="mx-auto max-w-[68rem] px-6 pb-16 md:px-10">
       <header className="flex items-center justify-between py-5 md:py-7">
         <Link href="/" aria-label="Orbit home" className="tap"><Logo /></Link>
         <span className="text-[15px] text-muted">Testnet</span>
@@ -112,6 +112,6 @@ export default function ProofPage() {
           <Line key={r.h} k={r.k} v={<a className={link} href={config.explorerTx(r.h)} target="_blank" rel="noreferrer"><span className="whitespace-nowrap">{r.h.slice(0, 6)}… ↗</span></a>} />
         ))}
       </Section>
-    </div>
+    </main>
   );
 }

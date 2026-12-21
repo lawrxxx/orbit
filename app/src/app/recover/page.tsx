@@ -25,7 +25,7 @@ export default function RecoverPage() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[34rem] px-6 pb-16 md:pt-8">
+    <main className="mx-auto min-h-dvh max-w-[34rem] px-6 pb-16 md:pt-8">
       <header className="py-6"><Link href="/" className="tap" aria-label="Orbit home"><Logo /></Link></header>
       <div className="rise pt-10">
         <h1 className="t-title">Use your backup passkey</h1>
@@ -38,6 +38,6 @@ export default function RecoverPage() {
         </div>
         <p className="mt-6 text-center text-sm text-muted"><Link className="tap text-forest underline underline-offset-4" href="/onboard?mode=signin">Back to sign in</Link></p>
       </div>
-    </div>
+    </main>
   );
 }

@@ -123,7 +123,7 @@ function CirclePage() {
               )}
             </Ring>
             {active && v.deadline && (
-              <dl className="num mt-8 grid grid-cols-3 border-y border-sand-deep py-4 text-center">
+              <dl className="num mt-8 grid grid-cols-3 border-y border-sand-deep py-4 text-center [&_dd]:px-1 [&_dd]:text-[15px] min-[360px]:[&_dd]:text-base min-[400px]:[&_dd]:text-lg">
                 <div><dt className="t-label">Paid</dt><dd className="mt-1 text-lg text-charcoal">{v.paid.length + v.covered.length} of {v.totalRounds}</dd></div>
                 <div className="border-x border-sand"><dt className="t-label">Still owed</dt><dd className="mt-1 text-lg text-charcoal">{local(Math.max(v.remaining, 0))}</dd></div>
                 <div><dt className="t-label">{deadlinePassed ? "Deadline passed" : "Due"}</dt><dd className={`mt-1 text-lg ${deadlinePassed ? "text-clay-deep" : "text-charcoal"}`}>{relDay(v.deadline, now)}</dd></div>
@@ -150,7 +150,7 @@ function CirclePage() {
                   </Note>
                 </div>
                 <label className="mt-6 flex cursor-pointer items-start gap-3 text-[15px]">
-                  <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-[#183d32]" />
+                  <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-4 accent-[#183d32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest" />
                   I understand how the deposit works.
                 </label>
                 <Button wide className="mt-6" disabled={!agree || v.members.length >= v.maxMembers} pending={busy === "join" && pending}
@@ -283,6 +283,12 @@ function CirclePage() {
             </ol>
             {v.status === Status.Forming && v.maxMembers > v.members.length && (
               <p className="num mt-3 text-sm text-muted">{v.maxMembers - v.members.length} {v.maxMembers - v.members.length === 1 ? "place" : "places"} left. New members join the end of the line.</p>
+            )}
+            {active && (v.covered.length > 0 || v.deferred.length > 0) && (
+              <p className="mt-4 text-sm text-muted">
+                {v.covered.length > 0 && <>Covered means they missed after their payout, so their deposit paid this round. </>}
+                {v.deferred.length > 0 && <>Missed means they missed before their payout. It becomes an IOU taken out of their payout.</>}
+              </p>
             )}
             <p className="mt-4 text-xs text-muted">Tap an address to give it a name. Names stay on this device.</p>
           </Section>
