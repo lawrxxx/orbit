@@ -69,7 +69,7 @@ The adversarial tests in `contracts/orbit/src/audit.rs` run 200 randomized orbit
 
 #### what it doesn't enforce, and what depends on people or other systems
 
-- **Someone has to call `payout`.** The app does it when a member presses the button, and a payout timer (`/api/crank`) calls it every 10 minutes from GitHub Actions. If both stopped, a round would wait until someone called it.
+- **Someone has to call `payout`.** The app does it when a member presses the button, and a payout timer (`/api/crank`) calls it from GitHub Actions. It's scheduled every 10 minutes, but GitHub delays or skips scheduled runs, and the first two came about 5 hours apart. If both stopped, a round would wait until someone called it.
 - **It doesn't stop people missing payments.** If someone misses before their payout, the recipient that round gets less now and is paid back later from the debtor's payout. That's a delay for the recipient, not a guarantee they're paid on time.
 - **It can't make a group fair to begin with.** Who joins, and in what order, is up to the people involved.
 - **It depends on USDC.** If Circle froze a member's account, a transfer to them would fail. The contract keeps that money for them to `claim` later.
@@ -99,7 +99,7 @@ The fees matter here. A savings group might make dozens of small transactions a 
 | Backup passkey and recovery | Add a second passkey and recover on a new device | Implemented and verified | `npm run recovery-e2e` |
 | Fee sponsorship | Users never hold XLM | Implemented and verified | Every browser-run transaction in the proof table was paid by the relay |
 | Live books check | Checks that every orbit's `held` adds up to the contract's USDC balance | Implemented and verified | https://orbit-blue-psi.vercel.app/proof |
-| Payout timer | Sends due payouts every 10 minutes and keeps the contract's storage alive | Implemented and verified | `scripts/crank-check.ts` (see [testing](#testing-and-verification)) |
+| Payout timer | Sends due payouts on a schedule (best effort, can be hours late) and keeps the contract's storage alive | Implemented and verified | `scripts/crank-check.ts` (see [testing](#testing-and-verification)) |
 | Test USDC faucet | 25 test USDC per request | Implemented and verified | "Add test USDC" on the live app |
 | On-chain reputation | Circles joined and completed, rounds on time, strikes | Implemented and verified | `get_reputation`; shown on Profile. Nothing uses it to gate joining yet |
 | Activity history | Payments and payouts with explorer links | Implemented, not independently verified | Activity screen. Limited to about 7 days of RPC events |
@@ -278,7 +278,7 @@ No names, phone numbers or emails are written on-chain.
 - **Missed payments.** Handled by deposits and IOUs as described in [how it works](#how-it-works). The recipient of a round with a miss gets less at first and is repaid later, not on time.
 - **Payout disputes.** There's no dispute process. The contract's rules are final.
 - **Fund access.** Money can only leave through payouts, refunds, deposit returns and `claim`. If a transfer to a member fails (for example a frozen account), the contract holds it for them to claim.
-- **Payout liveness.** Payouts need someone to call `payout`. The payout timer does this every 10 minutes, but it depends on GitHub Actions and the Vercel app being up.
+- **Payout liveness.** Payouts need someone to call `payout`. The payout timer is scheduled every 10 minutes, but GitHub runs it late: the first two scheduled runs were about 5 hours apart. Any member can press the button in the meantime. Production needs a dependable scheduler.
 
 #### still needs investigation
 
@@ -456,7 +456,7 @@ ORBIT_CONTRACT_ID=<ID> npm run bindings   # then set NEXT_PUBLIC_ORBIT_CONTRACT_
 
 #### payout timer
 
-`/api/crank` sends any payout the contract says is due, so rounds move on even if nobody presses the button. It simulates each payout first and only submits the ones the contract accepts. `payout` needs no signature, so the sponsor key only pays fees. It also extends the contract's TTL when it runs low. It runs every 10 minutes from GitHub Actions (`.github/workflows/payout-timer.yml`) and once a day from Vercel cron.
+`/api/crank` sends any payout the contract says is due, so rounds move on even if nobody presses the button. It simulates each payout first and only submits the ones the contract accepts. `payout` needs no signature, so the sponsor key only pays fees. It also extends the contract's TTL when it runs low. It's scheduled every 10 minutes on GitHub Actions, which in practice can run hours late, (`.github/workflows/payout-timer.yml`) and once a day from Vercel cron.
 
 #### deploy the app
 

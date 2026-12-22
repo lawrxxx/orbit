@@ -109,7 +109,7 @@ up the middle rounds or cut rounds 2 and 3 down to just Raj's payout.
 | Passkey prompt fails or is slow | Browser or OS quirks | Use the `npm run demo-video` recording of sign-up. Label it "earlier recording" |
 | Faucet refuses | Rate limit (1 per minute per address) or a low treasury | Fund the wallets before you record |
 | Testnet slow or down | Public testnet | Re-record later, or use the earlier recording labelled as such |
-| Payout timer sends the payout before you press the button | It runs every 10 minutes | Fine: say "the payout timer sent it". Or press it soon after the deadline |
+| Payout timer sends the payout before you press the button | It's scheduled every 10 minutes, but GitHub often runs it hours late | Fine: say "the payout timer sent it". Or press it soon after the deadline |
 | Stellar Expert slow to show a new tx | Indexer delay | Open a transaction from an earlier round |
 
 Never stitch in footage from a different orbit as if it were the same one. If a
